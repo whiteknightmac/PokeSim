@@ -6,7 +6,7 @@
    used by the core design system; never turn these controls into web pills. */
 .rail {
   background: var(--panel-2);
-  border-bottom: 2px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
 }
 .rail-inner {
   align-items: center;
@@ -94,16 +94,6 @@
 
 /* A little cartridge-label framing around the main work surfaces, without
    changing component dimensions or overriding page-specific layouts. */
-.panel,
-.game-card,
-.adventure-card,
-.plan,
-.party-section,
-.settings-panel,
-.bank,
-.filters {
-  border-radius: 0;
-}
 .panel,
 .game-card,
 .adventure-card {
