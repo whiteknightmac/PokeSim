@@ -1,0 +1,256 @@
+/* PokeSim Retro Game UI — first redesign layer.
+   Kept separate from the upstream component styles so the visual system can
+   evolve without touching simulation or page behaviour. */
+
+:root,
+[data-theme="light"] {
+  --chassis: #dce6c8;
+  --panel: #f3f0d9;
+  --panel-2: #e8e7c8;
+  --well: #cbd9b5;
+  --bezel: #172d25;
+  --bezel-ink: #b8d58b;
+  --ink: #1b3026;
+  --ink-2: #365342;
+  --ink-3: #526c59;
+  --signal: #b84a42;
+  --signal-lamp: #d65b4d;
+  --ok: #286746;
+  --ok-lamp: #398553;
+  --warn: #805b16;
+  --warn-lamp: #bd8d2c;
+  --crit: #9c302d;
+  --crit-lamp: #c94b43;
+  --link: #285b78;
+  --rule: #617b5e;
+  --rule-faint: #b1c29b;
+  --cell-off: #bdcdaa;
+  --bevel-hi: rgba(255,255,235,.75);
+  --bevel-lo: rgba(28,54,36,.2);
+  --wash: rgba(40,103,70,.1);
+  --focus: #b84a42;
+  --focus-halo: #fffbe8;
+  --stipple: rgba(27,48,38,.12);
+  --plate: #d5e0bd;
+  --plate-ink: #263f2e;
+  --plate-grid: rgba(27,48,38,.14);
+  --nav-active-ink: #fffdf0;
+}
+
+[data-theme="dark"] {
+  --chassis: #0d1c17;
+  --panel: #182c23;
+  --panel-2: #20382b;
+  --well: #09150f;
+  --bezel: #030a07;
+  --bezel-ink: #a9cf82;
+  --ink: #e4edcf;
+  --ink-2: #c1d4b0;
+  --ink-3: #9bb492;
+  --signal: #e0b85f;
+  --signal-lamp: #edc96f;
+  --ok: #77bd83;
+  --ok-lamp: #8bd294;
+  --warn: #e2bd68;
+  --warn-lamp: #edcb79;
+  --crit: #f08070;
+  --crit-lamp: #f58c7b;
+  --link: #8ec6df;
+  --rule: #66836b;
+  --rule-faint: #344d3b;
+  --cell-off: #293d2f;
+  --bevel-hi: rgba(233,245,214,.1);
+  --bevel-lo: rgba(0,0,0,.55);
+  --wash: rgba(224,184,95,.12);
+  --focus: #edc96f;
+  --focus-halo: #0d1c17;
+  --stipple: rgba(220,239,202,.07);
+  --plate: #9caf83;
+  --plate-ink: #14251b;
+  --plate-grid: rgba(0,0,0,.2);
+  --nav-active-ink: #17291f;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] {
+    --chassis: #0d1c17;
+    --panel: #182c23;
+    --panel-2: #20382b;
+    --well: #09150f;
+    --bezel: #030a07;
+    --bezel-ink: #a9cf82;
+    --ink: #e4edcf;
+    --ink-2: #c1d4b0;
+    --ink-3: #9bb492;
+    --signal: #e0b85f;
+    --signal-lamp: #edc96f;
+    --ok: #77bd83;
+    --ok-lamp: #8bd294;
+    --warn: #e2bd68;
+    --warn-lamp: #edcb79;
+    --crit: #f08070;
+    --crit-lamp: #f58c7b;
+    --link: #8ec6df;
+    --rule: #66836b;
+    --rule-faint: #344d3b;
+    --cell-off: #293d2f;
+    --bevel-hi: rgba(233,245,214,.1);
+    --bevel-lo: rgba(0,0,0,.55);
+    --wash: rgba(224,184,95,.12);
+    --focus: #edc96f;
+    --focus-halo: #0d1c17;
+    --stipple: rgba(220,239,202,.07);
+    --plate: #9caf83;
+    --plate-ink: #14251b;
+    --plate-grid: rgba(0,0,0,.2);
+    --nav-active-ink: #17291f;
+  }
+}
+
+/* A cartridge label and a row of selectable game-menu tiles replace the
+   conventional thin website navigation. Existing links and routes stay put. */
+.rail {
+  background: var(--panel-2);
+  border-bottom: 3px solid var(--rule);
+  box-shadow: 0 3px 0 var(--bevel-lo);
+}
+.rail-inner {
+  min-height: 0;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding-top: 10px;
+}
+.brandplate { min-height: 44px; }
+.brandplate .mark {
+  width: 30px;
+  height: 30px;
+  background: var(--ok);
+  border: 2px solid var(--ink);
+  box-shadow: 2px 2px 0 var(--rule);
+}
+.brandplate .wordmark {
+  font-size: 18px;
+  letter-spacing: .12em;
+}
+.brandplate .model { color: var(--ink-3); }
+
+.rail nav:not(.breadcrumb) {
+  order: 4;
+  width: 100%;
+  margin: 0;
+  padding: 8px 0 12px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  overflow: visible;
+  border: 0;
+}
+.rail nav:not(.breadcrumb) a {
+  min-width: 0;
+  min-height: 48px;
+  padding: 8px 6px;
+  justify-content: center;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  border: 2px solid var(--rule);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--rule), inset 1px 1px 0 var(--bevel-hi);
+  font-size: 14px;
+  letter-spacing: .045em;
+  transition: transform 80ms linear, box-shadow 80ms linear, background 80ms linear;
+}
+.rail nav:not(.breadcrumb) a:last-child { border-right: 2px solid var(--rule); }
+.rail nav:not(.breadcrumb) a:hover {
+  background: var(--well);
+  color: var(--ink);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--rule), inset 1px 1px 0 var(--bevel-hi);
+}
+.rail nav:not(.breadcrumb) a:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--rule), inset 1px 1px 0 var(--bevel-lo);
+}
+.rail nav:not(.breadcrumb) a[aria-current] {
+  background: var(--ok);
+  color: var(--nav-active-ink);
+  border-color: var(--ink);
+  box-shadow: 0 3px 0 var(--ink), inset 1px 1px 0 rgba(255,255,255,.18);
+}
+.rail nav:not(.breadcrumb) a[aria-current]:hover {
+  background: var(--ok);
+  color: var(--nav-active-ink);
+}
+.connection { color: var(--ink-2); }
+
+/* Stronger cartridge-like edges on the major information surfaces. */
+.panel,
+.game-card,
+.plan,
+.party-section,
+.adventure-card,
+.settings-panel,
+.bank,
+.filters {
+  border-radius: 4px;
+}
+.panel,
+.game-card,
+.adventure-card {
+  border: 2px solid var(--rule);
+  box-shadow: 3px 3px 0 var(--bevel-lo);
+}
+.key,
+button.key,
+.rail-key {
+  border-radius: 3px;
+}
+.page-title h1,
+.identity h1 {
+  text-shadow: 2px 2px 0 var(--bevel-lo);
+}
+
+/* Smaller screens retain full-size touch targets without horizontal scrolling. */
+@media (max-width: 860px) {
+  .rail-inner { gap: 6px 12px; }
+  .rail nav:not(.breadcrumb) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .rail nav:not(.breadcrumb) a {
+    min-height: 46px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 400px) {
+  .rail-inner { padding-top: 8px; }
+  .rail nav:not(.breadcrumb) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+    padding-bottom: 10px;
+  }
+  .rail nav:not(.breadcrumb) a { min-height: 44px; }
+  .brandplate .wordmark { font-size: 16px; }
+}
+
+/* Honour reduced-motion preferences and forced-colour accessibility modes. */
+@media (prefers-reduced-motion: reduce) {
+  .rail nav:not(.breadcrumb) a { transition: none; }
+}
+@media (forced-colors: active) {
+  .rail nav:not(.breadcrumb) a { border: 2px solid ButtonText; }
+  .rail nav:not(.breadcrumb) a[aria-current] {
+    border: 3px solid Highlight;
+    outline: 1px solid Highlight;
+  }
+}
+
+/* The Library has three destinations rather than the six adventure tabs. */
+.library .rail nav:not(.breadcrumb) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .library .rail nav:not(.breadcrumb) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
