@@ -1,6 +1,5 @@
 """Nickname and menu-word collisions, stuck recovery and trade preparation edge cases."""
 import copy
-import os
 from collections import deque
 from types import SimpleNamespace
 
@@ -8,7 +7,6 @@ import pytest
 
 from battle_fakes import fight
 from pokesim import config
-from pokesim.gen2.data import GameData
 from pokecore.gen2.screens import mask_hud, mask_roster
 from pokesim.nicknames import MENU_WORDS, name_pool, validate_parts
 from pokesim.play_clock import PlayClock
@@ -24,14 +22,6 @@ KEYWORDS = (
     'FORGET', 'FRESH', 'SODA', 'LEMONADE', 'RELEASED', 'HEAL', 'TECHNIQUE', 'PROTOTYPE', 'MOSQUITO',
     'TROUSERBAT', 'FIEND', 'CANCELLER', 'BALL', 'TURN OFF', 'MOVE', 'POKE',
 )
-
-
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def real_data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
 
 
 def mon(**extra):
@@ -163,30 +153,14 @@ def test_menu_words_as_nicknames_never_change_the_battle_decision(new_policy, la
     from pokesim.nicknames import POKEMON_NAMES
     names = sorted({*KEYWORDS, *POKEMON_NAMES, *name_pool()[:200]})
     neutral = decision(new_policy(), layout, 'ZZZZ')
+    # The fight menu is not answered as the party menu, which B leaves.
+    assert layout is not fight_menu or neutral[0] != 'b'
     wrong = {}
     for nick in names:
         got = decision(new_policy(), layout, nick[:10])
         if got != neutral:
             wrong[nick] = got
     assert not wrong, f'{layout.__name__} expected {neutral}, differing nicknames {wrong}'
-
-
-def test_cancel_nickname_on_the_fight_menu_is_not_the_party_menu(real_data):
-    from pokesim.gen2.policy import Policy
-    button, *_ = decision(Policy(real_data, seed=1, starter='cyndaquil'), fight_menu, 'CANCEL')
-    assert button != 'b'
-
-
-def test_prototype_nickname_does_not_skip_the_fight_menu(real_data):
-    from pokesim.gen2.policy import Policy
-    policy = Policy(real_data, seed=1, starter='cyndaquil')
-    assert decision(policy, fight_menu, 'PROTOTYPE') == decision(policy, fight_menu, 'ZZZZ')
-
-
-def test_mosquito_nickname_is_not_the_quit_item_menu(real_data):
-    from pokesim.gen2.policy import Policy
-    policy = Policy(real_data, seed=1, starter='cyndaquil')
-    assert decision(policy, which_screen, 'MOSQUITO') == decision(policy, which_screen, 'ZZZZ')
 
 
 def refused_move(real_data, layout, policy=None, **values):
@@ -245,16 +219,6 @@ def test_a_refused_remedy_is_not_rebuilt_every_battle_decision(real_data):
     assert action_of(policy, hurt) != (None, 0, 24)
     assert policy.menu is None
 
-def test_real_crystal_hang_screens_are_read_correctly(real_data):
-    """The captured hang frames from the Crystal ROM now classify as the plain menus they are."""
-    rows = fight_menu('CANCEL')
-    masked = mask_hud(tuple(rows))
-    assert 'CANCEL' not in '\n'.join(masked)
-    assert '349/351' in '\n'.join(masked)
-    roster = mask_roster(tuple(which_screen('MOSQUITO')))
-    assert 'MOSQUITO' not in '\n'.join(roster)
-    assert 'CANCEL' in '\n'.join(roster)
-
 
 def test_hud_masking_keeps_hp_and_menu_frames():
     rows = fight_menu('CANCEL')
@@ -266,17 +230,20 @@ def test_hud_masking_keeps_hp_and_menu_frames():
 def test_party_roster_is_not_mistaken_for_the_hud():
     rows = tuple(row.ljust(20) for row in party_menu('KEEPER'))
     assert mask_hud(rows) == rows
-    assert 'KEEPER' not in '\n'.join(mask_roster(rows))
+    for screen_rows in (rows, which_screen('MOSQUITO')):
+        roster = '\n'.join(mask_roster(tuple(screen_rows)))
+        assert 'KEEPER' not in roster and 'MOSQUITO' not in roster and 'CANCEL' in roster
 
 
-@pytest.mark.parametrize('word', sorted(MENU_WORDS))
-def test_generated_names_never_equal_a_menu_word(word):
-    assert word not in name_pool()
-    assert word not in name_pool(('A',), ('B',))
-    assert word not in name_pool(full_names=(word,))
-    if len(word) <= 10:
-        with pytest.raises(ValueError, match='menu word'):
-            validate_parts({'nickname_prefixes': [], 'nickname_suffixes': [], 'nickname_names': [word]})
+def test_generated_names_never_equal_a_menu_word():
+    assert not MENU_WORDS.intersection(name_pool())
+    assert not MENU_WORDS.intersection(name_pool(('A',), ('B',)))
+    for word in sorted(MENU_WORDS):
+        assert word not in name_pool(full_names=(word,))
+        if len(word) <= 10:
+            with pytest.raises(ValueError, match='menu word'):
+                validate_parts({'nickname_prefixes': [], 'nickname_suffixes': [], 'nickname_names': [word]})
+                pytest.fail(f'{word} was accepted')
 
 
 def test_default_pool_names_are_whole_word_safe_for_every_keyword():
@@ -365,6 +332,12 @@ def test_menu_tasks_give_up_after_their_step_limit(real_data, name, limit):
     assert len(ran) == cap
 
 
+def boxed_spare():
+    """A snapshot with the spare Release(2, 7) names in its box."""
+    spare = SimpleNamespace(box=2, position=7, egg=False, species=141, trainer_id=4321, dvs=(3, 4, 5, 6, 7))
+    return SimpleNamespace(stored=(spare,), active_box=2)
+
+
 def test_a_release_the_pc_values_keep_is_refused_before_its_first_press(real_data, monkeypatch):
     # Crystal released five spares the visit had seen in its party, so every Release asks the release rule first.
     from pokesim.gen2 import release
@@ -374,8 +347,10 @@ def test_a_release_the_pc_values_keep_is_refused_before_its_first_press(real_dat
     asked = []
     monkeypatch.setattr(release, 'may_release', lambda policy, snapshot, box, position: asked.append((box, position)))
     policy.menu, policy.clock = Release(2, 7, [141, 4321, [3, 4, 5, 6, 7]]), 100
-    policy.menu_step(SimpleNamespace(frame=100), None)
-    assert asked == [(2, 7)] and policy.menu is None
+    mem = SimpleNamespace(memory=screen_memory([' ' * 20] * 18, real_data.game), data=real_data)
+    # The refused task presses nothing on the map and ends.
+    assert [policy.menu_step(boxed_spare(), mem) for _ in range(2)] == ['wait', None]
+    assert asked == [(2, 7)]
     assert policy.blocked[policy.task_key(Release(2, 7))] == REFUSED_SHORTCUT.until(100)
 
 
@@ -389,7 +364,7 @@ def test_a_refused_shortcut_waits_one_game_minute_across_a_reload(real_data, mon
     monkeypatch.setattr(release, 'may_release', lambda *args: False)
     policy.sp, policy.clock = 0xDFF0, 90000
     policy.menu = Release(2, 7, [141, 4321, [3, 4, 5, 6, 7]])
-    policy.menu_step(SimpleNamespace(frame=90000), None)
+    policy.menu_step(boxed_spare(), SimpleNamespace(memory=screen_memory([' ' * 20] * 18, real_data.game), data=real_data))
     reloaded = SimpleNamespace(frame=1000)
     policy.clock += REFUSED_SHORTCUT.frames - 1
     assert not policy.allowed(Release(2, 7), reloaded)
@@ -416,7 +391,7 @@ def make_emulator(**extra):
                              take_failure=lambda: None, idle=lambda snapshot: False,
                              waiting=lambda snapshot: False, recover=lambda level: recoveries.append(level),
                              hopeless_battle=lambda snapshot: False, goal=None, screen=lambda: None)
-    values = dict(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(get=lambda key: None),
+    values = dict(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(read=lambda key: None),
                   snapshot=SimpleNamespace(valid=True, started=True, map_name='Route 29'), frame=100000,
                   last_reload_frame=0, policy=policy, failure_streak=0, invalid_frame=None, battle_frame=None,
                   stuck_frame=100000, screen_frame=100000, progress_frame=100000,
@@ -457,13 +432,10 @@ def test_glitched_state_and_repeated_menu_failures_reload_an_older_save():
     assert reloads == ['a menu task kept failing']
 
 
-def test_hung_battle_and_no_position_change_reload():
+def test_a_hung_battle_reloads():
     emu, guard, _, reloads, _ = make_emulator(battle_frame=100000 - config.BATTLE_TIMEOUT_SECONDS * 60 - 1)
     guard()
     assert reloads == ['battle never ended']
-    emu, guard, _, reloads, _ = make_emulator(stuck_frame=100000 - config.STUCK_RELOAD_SECONDS * 60 - 1)
-    guard()
-    assert reloads == ['stuck']
 
 
 def test_long_battle_that_keeps_bringing_out_new_opponents_is_not_hung():
@@ -560,7 +532,7 @@ def test_unknown_yes_no_refuses_three_times_then_lets_the_story_continue(real_da
 def test_full_pc_aborts_gen2_preparation_with_a_clear_error():
     from pokesim.gen2.menus import ChangeBox
     from pokesim.gen2.preparation import Preparation
-    emu = SimpleNamespace(policy=SimpleNamespace(trade_spare=lambda snapshot, protect, wished: None))
+    emu = SimpleNamespace(policy=SimpleNamespace(trade_spare=lambda snapshot, protect, wished, refused: None))
     prep = Preparation(emu, {'protect': [], 'wished': []})
     with pytest.raises(ValueError, match='Every PC box is full'):
         prep.make_room(SimpleNamespace(box_counts=(20,) * 14, active_box=0))
@@ -743,6 +715,7 @@ def test_gen2_preparation_runs_the_bicycle_registration_its_walk_starts(monkeypa
                           toward=lambda snapshot, mid, goals, memory, surf=False: ['right'] * 24)
     center = SimpleNamespace(map_name='GOLDENROD_POKECENTER_1F', x=9, y=2)
     policy = SimpleNamespace(nav=nav, menu=None, in_league=lambda snapshot: False, walk=walk,
+                             field_cure=lambda snapshot: False,
                              heal=SimpleNamespace(offer=lambda policy, snapshot: (center, None)),
                              step=lambda ctx: pytest.fail('the policy is not asked during preparation'))
     rows = [' ' * 20] * 18

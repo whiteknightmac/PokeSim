@@ -7,7 +7,7 @@ from .menus import ChangeBox, FieldMove, ShowPartner, Storage, Teach
 from .release import STONE_SHOW_CLAIM, claim, unclaim
 from .standdown import exhausted, setup_key, stand_down, standing_down
 from . import kinds
-from .field_keep import fetched, field_keep
+from .field_keep import fetched
 from ..planning.decide import NO_GIFT
 from ..planning.ledger import FIELD_MOVES
 from ..planning.stance import HUNT
@@ -24,6 +24,22 @@ SAGES = ('GAKU', 'MASA', 'KOJI')
 GIFT_PRESSES = 24
 # The goals of a trip to a static legendary.
 LEGEND_TRIPS = frozenset({'legend_suicune', 'legend_lugia', 'legend_ho_oh'})
+
+
+def beasts_wait(data, snapshot):
+    """Whether Gold's and Silver's beasts still wait behind the Burned Tower rock, which Rock Smash clears."""
+    return data.game != 'crystal' and not snapshot.event('EVENT_RELEASED_THE_BEASTS')
+
+
+def asked_machines(data, snapshot):
+    """The machines a quest still asks for, which no sale takes: the Battle Tower's, Rock Smash while the
+    beasts wait, and a field hunt's while a species it finds is missing."""
+    from .collection import FIELD_HUNTS
+    from .tower import MACHINES, TOXIC
+    names = [name for _, name in (*MACHINES, TOXIC)] + ['TM08'] * beasts_wait(data, snapshot)
+    hunted = {row['method'] for row in data.encounters if row['species'] not in snapshot.owned}
+    names += ['TM_' + label.replace(' ', '_') for method, (_, label) in FIELD_HUNTS.items() if method in hunted]
+    return {data.items[name] for name in names if name in data.items}
 
 
 def rock_smash_task(policy, snapshot):
@@ -105,19 +121,21 @@ def master_ball(policy, snapshot):
                      'ELMS_LAB', 'ProfElmScript')
 
 
-def flash_gift(policy, snapshot):
+def flash_gift(policy, snapshot, picked=None):
     """The talk with Elder Li for HM05 on a dark trip, once the Zephyr Badge lets Flash light a cave, or None.
 
     The story takes Flash only while the road is still in Violet City (policy/story.py), so a game that passed
     Violet before that step existed walked every dark cave dark. It is fetched only for a dark trip: standing in
-    an unlit dark cave, or with the goal under way ending in one. A walk to Li under way goes on outside the
-    cave. Anywhere else it waits, so training and other work are never cut into for it. An HM needs no bag or
-    party room."""
+    an unlit dark cave, or with ``picked``, the goal this decision picks, ending in one. The gifts rung has no
+    pick yet, so the collection asks again once it has one. A walk to Li under way goes on outside the cave and
+    after a heal or a shop visit on the way. Anywhere else it waits, so training and other work are never cut
+    into for it. An HM needs no bag or party room."""
     if not (open_gift(policy, snapshot, 'gift_hm05', 'EVENT_GOT_HM05_FLASH', 'SPROUT_TOWER_3F') and snapshot.badges & 1):
         return None
-    data, goal = policy.data, getattr(policy, 'goal', None)
-    if not (dark(data, snapshot.map) and not snapshot.flash or goal is not None
-            and (goal.key == 'gift_hm05' or dark(data, data.map_ids.get(goal.map_name)))):
+    data = policy.data
+    if not (dark(data, snapshot.map) and not snapshot.flash or getattr(policy, 'ladder_pick', None) == 'gifts:gift_hm05'
+            or getattr(getattr(policy, 'goal', None), 'key', None) == 'gift_hm05'
+            or picked is not None and dark(data, data.map_ids.get(picked.map_name))):
         return None
     return policy.person(snapshot, 'gift_hm05', 'Receive Flash from Elder Li', 'SPROUT_TOWER_3F', 'SageLiScript')
 
@@ -193,8 +211,7 @@ def static_gate(policy, snapshot, owned, past_rock=False):
         return 'collection_box'
     if open_gift(policy, snapshot, 'gift_master_ball', 'EVENT_GOT_MASTER_BALL_FROM_ELM', 'ELMS_LAB'):
         return 'gift_master_ball'
-    if (data.game != 'crystal' and not snapshot.event('EVENT_RELEASED_THE_BEASTS')
-            and not standing_down(policy, RELEASE_ROCK_KEY)):
+    if beasts_wait(data, snapshot) and not standing_down(policy, RELEASE_ROCK_KEY):
         tower = data.map_ids['BURNED_TOWER_1F']
         if snapshot.map == data.map_ids['BURNED_TOWER_B1F'] or 3 in policy.nav.regions.cleared_rocks.get(tower, set()):
             return 'release_beasts'
@@ -261,13 +278,13 @@ def static_quest(policy, snapshot, Goal, owned, returned):
     if gate == 'release_beasts':
         return Goal('release_beasts', 'Awaken the legendary beasts in the Burned Tower', 'BURNED_TOWER_B1F', 9, 5)
     if gate == 'legend_suicune':
-        trip = Goal('legend_suicune', 'Meet Suicune at the Tin Tower', 'TIN_TOWER_1F', 9, 12, kind=HUNT)
+        trip = Goal('legend_suicune', 'Meet Suicune at the Tin Tower', 'TIN_TOWER_1F', 9, 12, kind=HUNT, species=245)
         return static_lead(policy, snapshot, 245, Goal, trip) or trip
     items = dict(snapshot.items)
     due = static_due(policy, snapshot, owned)
     if 249 in due:
         goal = static_trip(policy, snapshot, 249, Goal, hunt(policy.person(
-            snapshot, 'legend_lugia', 'Seek Lugia in the Whirl Islands', 'WHIRL_ISLAND_LUGIA_CHAMBER', 'Lugia')))
+            snapshot, 'legend_lugia', 'Seek Lugia in the Whirl Islands', 'WHIRL_ISLAND_LUGIA_CHAMBER', 'Lugia'), 249))
         if goal:
             return goal
     if (data.game == 'crystal' and 250 not in snapshot.owned and data.items['RAINBOW_WING'] not in items
@@ -276,7 +293,7 @@ def static_quest(policy, snapshot, Goal, owned, returned):
                              'TIN_TOWER_1F', 'TinTower1FSage5Script')
     if 250 in due:
         goal = static_trip(policy, snapshot, 250, Goal, hunt(policy.person(
-            snapshot, 'legend_ho_oh', 'Seek Ho-Oh above the Tin Tower', 'TIN_TOWER_ROOF', 'TinTowerHoOh')))
+            snapshot, 'legend_ho_oh', 'Seek Ho-Oh above the Tin Tower', 'TIN_TOWER_ROOF', 'TinTowerHoOh'), 250))
         if goal:
             return goal
     return roamers(policy, snapshot, Goal, returned)
@@ -297,11 +314,11 @@ BALL_BUY = 'collection_static_balls'
 
 def trip_balls(policy, snapshot):
     """The balls that end a static legendary trip's wait (ball_ready), by preference: Ultra Balls when the money
-    covers the stock (ultra_shortfall), else the best ball the money buys. Balls come before the cash reserve
-    (ledger.held_money). Empty when no such ball can be bought."""
-    from .ledger import ball_names, fits, held_money, price
+    covers the stock (ultra_shortfall), else the best ball the money buys. The shop's own row holds back the same
+    money (ledger.buy_reserve). Empty when no such ball can be bought."""
+    from .ledger import ball_names, buy_reserve, fits, price
     data = policy.data
-    spend = snapshot.money - held_money(data, snapshot, 'balls')
+    spend = snapshot.money - buy_reserve(policy, snapshot, 'balls')
     names = ball_names(snapshot) if ultra_shortfall(policy, snapshot) else ('ULTRA_BALL',)
     return [data.items[name] for name in names
             if price(data, name) <= spend and fits(data, snapshot, data.items[name])]
@@ -312,7 +329,12 @@ def ball_buy(policy, snapshot, trip):
     it can use (trip_balls). The step carries the trip, so the rung offers it under the trip's key at the trip's
     price, with the walk to the shop and on to the trip (collection.Rungs.offer). Its pick names the trip's phase,
     which opens the shop's rows for the meeting (ledger.supplies), so the shop errand buys the balls in its place,
-    on the way or at the clerk (planning/decide.serve). None when no clerk can be reached."""
+    on the way or at the clerk (planning/decide.serve). None when no clerk can be reached, or while ball
+    purchases stand down (errands.BUY_KEY), since the clerk would then sell nothing."""
+    from .errands import BUY_KEY
+    from .standdown import standing_down
+    if standing_down(policy, BUY_KEY):
+        return None
     data = policy.data
     for item in trip_balls(policy, snapshot):
         shops = []
@@ -400,14 +422,14 @@ def holds_the_beasts(policy, snapshot):
     return {243, 244, 245} <= {mon.species for mon in snapshot.party + snapshot.stored if mon.trainer_id == player}
 
 
-def hunt(goal):
-    """A trip to a static legendary as a hunt, which runs from every other wild battle on the way.
+def hunt(goal, species):
+    """A trip to static legendary ``species`` as a hunt, which runs from every other wild battle on the way.
 
     As a story goal it fought each one with the sleeper lead, so the lead's strong attacks ran out
     on Route 41 or in the Whirl Islands and the trip turned back to a Pokémon Center before it met
     the legendary, again and again. Gen I's legendary expeditions are hunts for the same reason.
     """
-    return None if goal is None else replace(goal, kind=HUNT)
+    return None if goal is None else replace(goal, kind=HUNT, species=species)
 
 
 # Where a roaming beast may go next from each route (pret data/wild/roammon_maps.asm, the same in all three games).
@@ -513,13 +535,14 @@ def prepare_lead(policy, snapshot, wanted, Goal, trip=lambda: None):
     state['roam_lead'] = identity(mon)
     if mon.box is not None:
         # Carried eggs stay in the team when they can, since an egg only hatches in the party. Only a
-        # member that keeps a field move (field_keep) outranks one, and none outranks an egg brought out
-        # to hatch.
-        from .breeding import carried
+        # member that keeps a field move outranks one (put_away_rank). The keep reads the party alone: the
+        # deposit runs before the withdrawal, and a field move only the sleeper brings would be missing
+        # between them, so the HM loop would fetch its user back.
+        from .breeding import put_away_rank
         team, owned = list(snapshot.party), fetched(snapshot)
         if len(team) >= 6:
-            team.remove(min(team[1:], key=lambda row: (carried(policy, snapshot, row), field_keep(data, team + [mon], row, owned),
-                                                       row.egg, row.held_item == data.items['EXP_SHARE'], row.level)))
+            team.remove(min(team[1:], key=lambda row: (put_away_rank(policy, snapshot, team, row, owned), row.egg,
+                                                       row.held_item == data.items['EXP_SHARE'], row.level)))
         # The setups own the lead as the search does (Goal.lead), and the training above names its own owner.
         return own(assemble(policy, snapshot, [key(row) for row in team] + [key(mon)], Goal,
                             f'Bring {mon.name} to lead against the roaming beasts', trip()), 'roam')
@@ -590,6 +613,11 @@ def beasts_roaming(policy, snapshot):
     """A roaming beast is still wanted. Those flee, so they are the hardest catch and keep the Master Ball."""
     owned = snapshot.owned - policy.returned
     return any(row['species'] not in owned and row['map'] in policy.data.maps for row in snapshot.roamers)
+
+
+def static_legend(data, species):
+    """Lugia, Ho-Oh and Crystal's Tin Tower Suicune: catch rate 3, met once at a fixed spot."""
+    return species in {249, 250} or species == 245 and data.game == 'crystal'
 
 
 def static_level(data, species):
@@ -683,13 +711,15 @@ def static_lead(policy, snapshot, species, Goal, trip=None):
     joining = [row for row in (mon, swiper) if row is not None and row.box is not None]
     if joining:
         # Carried eggs stay in the team when they can, since an egg only hatches in the party. Only a
-        # member that keeps a field move (field_keep) outranks one, and none outranks an egg brought out
-        # to hatch. The ranking is read again after each removal, from the team that would leave.
-        from .breeding import carried
+        # member that keeps a field move outranks one (put_away_rank). The ranking is read again after each
+        # removal, from the team that would leave. It reads the party alone: the deposits run before the
+        # withdrawals, and a field move only a joining member brings would be missing between them, so the
+        # HM loop would fetch its user back.
+        from .breeding import put_away_rank
         team, owned = list(snapshot.party), fetched(snapshot)
         while len(team) + len(joining) > 6:
             team.remove(min((row for row in team[1:] if row is not mon), key=lambda row: (
-                carried(policy, snapshot, row), field_keep(data, team + joining, row, owned), row.egg,
+                put_away_rank(policy, snapshot, team, row, owned), row.egg,
                 row.held_item == data.items['EXP_SHARE'], row.level)))
         return assemble(policy, snapshot, [key(row) for row in team + joining], Goal,
                         f'Bring {mon.name} to put {data.species[species]["name"]} to sleep', trip)
@@ -755,7 +785,7 @@ def roam_search(policy, snapshot, wanted, Goal):
                       and policy.nav.local(snapshot, [p[:2]], policy.memory, surf=True)), None)
         if point is not None:
             return Goal('collection_roam_hunt', f'Track {data.species[species]["name"]} through Johto',
-                        data.maps[mid]['constant'], *point[:2])
+                        data.maps[mid]['constant'], *point[:2], species=species)
     excluded = {snapshot.map}
     if policy.memory is not None and 'wRoamMons_LastMapGroup' in data.symbols:
         mem = Memory(policy.memory, data)
@@ -783,7 +813,7 @@ def roam_search(policy, snapshot, wanted, Goal):
         return None
     _, mid, species, (x, y, _) = min(choices, key=lambda row: row[:2])
     return Goal('collection_roam_shift', f'Head where {data.species[species]["name"]} may roam next',
-                data.maps[mid]['constant'], x, y)
+                data.maps[mid]['constant'], x, y, species=species)
 
 
 def arrive(policy, snapshot):
@@ -827,10 +857,10 @@ def arrive(policy, snapshot):
     else:
         if len(snapshot.party) < 2:
             return 'b'
-        from .breeding import carried
+        from .breeding import put_away_rank
         party, owned = snapshot.party, fetched(snapshot)
         slot = min(range(1, len(party)), key=lambda i: (
-            carried(policy, snapshot, party[i]), field_keep(policy.data, party, party[i], owned), party[i].egg,
+            put_away_rank(policy, snapshot, party, party[i], owned), party[i].egg,
             party[i].held_item == policy.data.items['EXP_SHARE'], party[i].level))
         task = Storage('DEPOSIT', slot, len(snapshot.party))
     if not policy.allowed(task, snapshot):

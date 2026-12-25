@@ -1,21 +1,10 @@
 """A finished Gen II run keeps playing the way Red, Blue and Yellow do, with a shiny search as filler."""
-import os
 from types import SimpleNamespace
 
 import pytest
 
-from pokesim.gen2.data import GameData
-
 ORDINARY = (0, 8, 8, 8, 8)
 PERFECT = (15,) * 5
-
-
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
 
 
 def mon(species, *, box=0, position=0, level=30, dvs=ORDINARY, **extra):
@@ -513,6 +502,29 @@ def test_a_league_run_is_the_fallback_once_nothing_else_is_left(data, monkeypatc
     # A team not ready for the League has nothing to do here, as before.
     monkeypatch.setattr(collection, 'postgame_league', lambda *args: False)
     assert postgame.choose(policy, snapshot([lead()]), clock(), 'day') is None
+
+
+@pytest.mark.parametrize('lost', [None, 200, 600])
+@pytest.mark.parametrize('hunts', ['no balls', 'no room', 'standing down'])
+def test_a_finished_adventure_always_has_a_league_run_left(data, monkeypatch, hunts, lost):
+    # Red's draw was empty for hours with every entry owned and every copy at level 100. Here the real League
+    # check runs, and a team at level 100 passes it even after a lost run.
+    from pokesim.gen2 import collection, marathon, postgame
+    monkeypatch.setattr(marathon, 'eligible', lambda *args: False)
+    monkeypatch.setattr(postgame, 'huntable', lambda *args: {})
+    policy = expedition(data)
+    policy.no_room = lambda snapshot: hunts == 'no room'
+    if lost is not None:
+        policy.collection['league_lost'] = lost
+    team = [lead()] + [mon(species, box=None, position=place, level=100, moves=(57, 15, 53, 0))
+                       for place, species in enumerate((160, 154, 131, 149, 143), 1)]
+    state = snapshot(team, [mon(16, level=100)])
+    state.money = 0
+    if hunts == 'no balls':
+        state.pockets = {'balls': []}
+    assert not postgame.offers(policy, state, 'day')
+    assert collection.league_verdict(policy, state) is None
+    assert postgame.choose(policy, state, clock(), 'day') == {'kind': 'league'}
 
 
 def test_postgame_work_steps_aside_for_a_pokedex_hunt(data, monkeypatch):

@@ -1,5 +1,6 @@
 """Persistent postgame expeditions using version and time specific encounters."""
 from collections import Counter
+from contextlib import contextmanager
 from copy import deepcopy
 from dataclasses import replace
 from functools import cache, partial
@@ -35,6 +36,15 @@ CATCH_REFUSED = decide.Failure(decide.NOT_NOW, 'the PC would keep almost no copy
 REFUSED_HUNTS = 'refused_hunts'
 
 
+def weekday(mem):
+    """The cartridge clock's day of the week, counted from Sunday."""
+    return mem.byte('wCurDay') % 7
+
+
+def time_of_day(mem):
+    return ('morning', 'day', 'night')[min(2, mem.byte('wTimeOfDay'))]
+
+
 def matching_time(value, current):
     return value in {'any', 'rare trees'} or current in value.split('/')
 
@@ -49,7 +59,7 @@ def clock_wait(policy, snapshot, mem, current_time):
     wait = waiting_for_day(policy, snapshot, mem)
     if wait:
         return wait
-    if wanted(policy, snapshot, LAPRAS) and mem.byte('wCurDay') % 7 != FRIDAY:
+    if wanted(policy, snapshot, LAPRAS) and weekday(mem) != FRIDAY:
         return 'Lapras waits for Friday'
     # Each (time, species) pair once, kept in the facts since the tables never change. The tables repeat a
     # pair about ten times, and on a deep Silver save walking every row took 8% of the run.
@@ -117,8 +127,7 @@ def while_waiting(policy, snapshot, mem, goal):
     hatching and training. The wait itself is passive and never changes which goal runs."""
     if goal is None or mem is None or not hasattr(mem, 'byte'):
         return goal
-    current_time = ('morning', 'day', 'night')[min(2, mem.byte('wTimeOfDay'))]
-    return labelled(goal, named_wait(policy, snapshot, mem, current_time))
+    return labelled(goal, named_wait(policy, snapshot, mem, time_of_day(mem)))
 
 
 def labelled(goal, wait):
@@ -312,6 +321,10 @@ def observe_search(policy, snapshot):
     policy.charged = None
     goal = getattr(policy, 'goal', None)
     if goal is None or goal.key not in HUNT_GOALS:
+        return
+    from .ledger import empty_hunt
+    if noted_empty(policy, snapshot, goal) and empty_hunt(policy, snapshot, goal):
+        # The step stopped the hunt before it searched.
         return
     from .postgame import running_search
     row, activity = running_search(policy)
@@ -663,7 +676,7 @@ def deferred(policy, snapshot, species):
 
 def lapras(policy, snapshot, mem, Goal):
     """Meet the Union Cave Lapras, which surfaces on Fridays until the day's battle sets its flag."""
-    if (not wanted(policy, snapshot, LAPRAS) or mem.byte('wCurDay') % 7 != FRIDAY
+    if (not wanted(policy, snapshot, LAPRAS) or weekday(mem) != FRIDAY
             or mem.byte('wDailyFlags2') & 2 or not snapshot.badges & 8
             or not snapshot.event('EVENT_GOT_HM03_SURF') or not snapshot.can_catch):
         policy.collection.pop('lapras', None)
@@ -700,9 +713,11 @@ def lapras(policy, snapshot, mem, Goal):
             # From afar, head for the side facing the western shore the player surfs out from.
             choices.append((px, px, py, face))
     if not choices:
-        return Goal('collection_lapras', 'Find the Friday Lapras in Union Cave', 'UNION_CAVE_B2F', 4, 31)
+        return Goal('collection_lapras', 'Find the Friday Lapras in Union Cave', 'UNION_CAVE_B2F', 4, 31,
+                    species=LAPRAS)
     _, px, py, face = min(choices)
-    return Goal('collection_lapras', 'Catch the Friday Lapras in Union Cave', 'UNION_CAVE_B2F', px, py, face)
+    return Goal('collection_lapras', 'Catch the Friday Lapras in Union Cave', 'UNION_CAVE_B2F', px, py, face,
+                species=LAPRAS)
 
 
 def prerequisites(policy, snapshot):
@@ -892,27 +907,6 @@ def league_loop(policy, snapshot, Goal):
             state['league_entered'] = True
         return league_funding(policy, snapshot, Goal, again=True)
     return None
-
-
-def choice_key(row):
-    return f"{row['species']}:{row['map']}:{row['method']}"
-
-
-def hunt_candidates(choices):
-    """The arbiter's candidates for the hunt pick, for shadow mode only.
-
-    A species the Pokédex lacks, or one a request, prerequisite or carried item asks for, is worth a
-    new entry. Any other is a repeat. Frames are the walk there, MAP_FRAMES for each map crossing on its
-    route, and the wild battles the encounter chance says it takes, at the shared estimates in planning/cost.py.
-    """
-    candidates = []
-    for elsewhere, owned, rank, species, mid, method, row in choices:
-        crossings = rank - 50 / max(1, row['chance'])
-        kind = 'hunt new entry' if not owned else 'hunt repeat' if elsewhere else 'hunt request'
-        frames = crossings * MAP_FRAMES + search_expected(row['chance'], per_battle=FRAMES_PER_BATTLE + 10 * FRAMES_PER_TILE)
-        candidates.append(Candidate(choice_key(row), Tier.PROGRESS, values.SMALL if kind == 'hunt repeat' else values.NEW_ENTRY,
-                                    frames, goal=kind))
-    return candidates
 
 
 # Frames of one map crossed on the way to a rung's goal, about thirty steps.
@@ -1109,6 +1103,8 @@ class Rungs:
         # A survey asks every rung, for the goal list a manager picks from, and changes nothing.
         self.survey = getattr(policy, 'ladder_survey', False)
         self.asked, self.labels = set(), {}
+        # The shop's answers to the hunts with no ball it was asked about (unarmed).
+        self.restocks = {}
         # In a survey, the goals a rung left out for now, each (key, title, Failure), for the catalogue.
         self.skipped = []
 
@@ -1146,6 +1142,29 @@ class Rungs:
         path = walk(snapshot, mid)
         return MAP_FRAMES * (len(path) if path is not None else FAR_MAPS)
 
+    def unarmed(self, name, goal):
+        """The Failure of a rung whose goal goes out to catch with no ball it may throw (ledger.empty_hunt), or
+        None while the shop errand offers a trip that buys some (errands.Shop.restocks). Only such a goal asks
+        the shop, as its rung would run, since the phase and the goal decide what the shop buys. Rungs that
+        would ask alike share the answer."""
+        from .ledger import empty_hunt
+        from .quests import reserved_ultras
+        policy, snapshot = self.policy, self.snapshot
+        if not empty_hunt(policy, snapshot, goal):
+            return None
+        if noted_empty(policy, snapshot, goal):
+            return NO_SPARE_BALL
+        asked = name, goal.key, reserved_ultras(policy, snapshot)
+        if asked not in self.restocks:
+            phase, running = policy.collection.get('phase', _MISSING), policy.goal
+            policy.collection['phase'], policy.goal = name, goal
+            try:
+                self.restocks[asked] = policy.shop.restocks(policy, snapshot)
+            finally:
+                policy.goal = running
+                _set(policy, ('collection', 'phase'), phase)
+        return None if self.restocks[asked] else NO_SPARE_BALL
+
     def offer(self, name, tier, value, work, build, price=None, blocked=None):
         """Ask rung ``name``, whose best tier is ``tier``. ``build`` gives its goal or None. ``price``,
         given the goal, gives its tier, value and frames of work if they differ from ``tier``, ``value``
@@ -1174,7 +1193,8 @@ class Rungs:
             goal = build()
             if goal is None:
                 return None, None, None
-            return goal, None if price is None else price(goal), None if blocked is None else blocked(goal)
+            priced = None if price is None else price(goal)
+            return goal, priced, (None if blocked is None else blocked(goal)) or self.unarmed(name, goal)
         (goal, priced, failure), writes = draft(self.policy, built)
         # A build that stood one source down and offered the next lost the stand-down when its goal was
         # not picked, and stood the source down again at the next decision.
@@ -1188,10 +1208,13 @@ class Rungs:
             # The trip's setups started SETUP_LIMIT times with no trip (count_setup), so another trip runs.
             failure = decide.STOOD_DOWN
         if failure is not None:
-            if self.pinned(f'{name}:{goal.key}'):
+            # A parked setup step is listed and matched under its trip's key, the key it is offered under once
+            # it can run, so a pin set on it then starts.
+            key = f'{name}:{(trip or goal).key}'
+            if self.pinned(key):
                 self.pin_parked = failure
             if self.survey:
-                self.skipped.append((f'{name}:{goal.key}', goal.label, failure))
+                self.skipped.append((key, goal.label, failure))
             return
         if goal is None:
             # A rung that offers nothing but asks for League prize money, as the Game Corner prize
@@ -1236,10 +1259,11 @@ class Rungs:
         upkeep waits for the next decision. A pin on a rung that stood down takes the key of the goal that
         rung starts.
         """
-        policy, current = self.policy, self.pin
-        if current is None or self.survey:
+        policy = self.policy
+        if self.pin is None or self.survey:
             return
-        current.parked = self.pin_parked
+        # A new pin, since ``undone`` puts the old one back after a question asked outside a decision.
+        policy.pin = current = replace(self.pin, parked=self.pin_parked)
         key = None if pick is None else pick.candidate.key
         if key is not None and self.pinned(key):
             current.key, current.started = key, True
@@ -1403,7 +1427,11 @@ def journey(policy, snapshot, mem, Goal):
     # The decision that asked the collection, which tells the decide pipeline the story goal is its own.
     policy.collection_decision = getattr(policy, 'decisions', None)
     policy.collection_offers, policy.collection_pinned, policy.collection_goal = [], None, None
+    from .breeding import note_egg
     from .npc_trades import requests as trade_requests
+    from .training import note_item
+    note_egg(state, snapshot)
+    note_item(policy, snapshot)
     state['prerequisites'] = sorted(prerequisites(policy, snapshot) | trade_requests(policy, snapshot, getattr(mem, 'memory', None)))
     goal = held(policy, snapshot, mem, Goal)
     policy.ladder_hold = goal or None
@@ -1412,7 +1440,7 @@ def journey(policy, snapshot, mem, Goal):
         policy.ladder_record = None
         state['phase'] = 'held'
         return goal
-    current_time = ('morning', 'day', 'night')[min(2, mem.byte('wTimeOfDay'))] if hasattr(mem, 'byte') else 'day'
+    current_time = time_of_day(mem) if hasattr(mem, 'byte') else 'day'
     rungs = Rungs(policy, snapshot)
     # The hunts the floor refuses while the rungs are asked, for the floor check after the pick (floored).
     policy.floored = set()
@@ -1430,7 +1458,7 @@ def journey(policy, snapshot, mem, Goal):
         return lambda: None if snapshot.event(flag) else policy.person(snapshot, flag.lower(), label, map_name, script)
 
     from .item_sources import phones, pickups
-    from .quests import gifts, legends, stones, trade_items
+    from .quests import flash_gift, gifts, legends, stones, trade_items
     from .ruins import journey as ruins
     from .npc_trades import journey as npc_trades
     from .tower import journey as tower
@@ -1512,6 +1540,11 @@ def journey(policy, snapshot, mem, Goal):
         frames = LEAGUE_FRAMES + (rungs.travel(goal) if goal is not None else 0)
         return _alone(policy, goal, 'funding', Tier.UPKEEP, new, frames)
     pick = rungs.decision().pick
+    if pick is not None and 'gifts:gift_hm05' not in rungs.labels:
+        # A pick that ends in a dark cave goes for Flash first. The gifts rung was asked before the pick was known.
+        offer('gifts', PROGRESS, new, ERRAND_FRAMES, lambda: flash_gift(policy, snapshot, pick.goal))
+        policy.ladder_offers = rungs.candidates + ([wait] if wait is not None else [])
+        pick = rungs.decision().pick
     if not rungs.survey:
         floor_check(policy, snapshot, pick, rungs.pinned_key, current_time)
     rungs.settle(pick)
@@ -1554,36 +1587,46 @@ def pin_events(policy):
     return policy.pin_events
 
 
+@contextmanager
+def undone(policy):
+    """Undo everything the block writes on ``policy`` and its errands, so asking the plan a question outside
+    a decision spends no budget, stands nothing down and leaves no choice behind."""
+    saved = _save(policy)
+    rng = policy.rng.getstate() if hasattr(policy, 'rng') else None
+    parts = (getattr(policy, name, None) for name in ('heal', 'shop', 'visit_team'))
+    owners = [vars(owner) for owner in (policy, *parts) if owner is not None]
+    # Plain containers are edited in place, so their entries are kept as well as the attribute.
+    kept = [(attributes, dict(attributes), [(value, value.copy()) for value in attributes.values()
+                                            if type(value) in (dict, list, set)]) for attributes in owners]
+    try:
+        yield
+    finally:
+        for attributes, before, containers in kept:
+            # Never emptied first, since a page may read the policy from another thread.
+            attributes.update(before)
+            for name in attributes.keys() - before.keys():
+                del attributes[name]
+            for value, entries in containers:
+                if value != entries:
+                    value.clear()
+                    (value.extend if type(value) is list else value.update)(entries)
+        _restore(policy, saved)
+        if rng is not None:
+            policy.rng.setstate(rng)
+
+
 def survey(policy, snapshot, mem, Goal):
     """Every rung's candidate for this moment, best first, with labels, the activity that holds the
     ladder if one does, and the goals the rungs left out for now, each (key, title, Failure). Each rung is
     asked as a decision would ask it and then everything is undone."""
-    saved = _save(policy)
-    names = ('ladder_rung', 'ladder_record', 'ladder_offers', 'ladder_pick', 'ladder_decision', 'ladder_labels', 'ladder_hold',
-             'ladder_skipped', 'collection_decision', 'collection_offers', 'collection_pinned', 'collection_goal')
-    kept = {name: getattr(policy, name, _MISSING) for name in names}
-    rng = policy.rng.getstate() if hasattr(policy, 'rng') else None
-    events = list(pin_events(policy))
-    policy.ladder_survey = True
-    policy.ladder_skipped = []
-    try:
+    with undone(policy):
+        policy.ladder_survey = True
+        policy.ladder_skipped = []
         journey(policy, snapshot, mem, Goal)
         offers = arbiter.rank(getattr(policy, 'ladder_offers', None) or [])
         labels = dict(getattr(policy, 'ladder_labels', None) or {})
         hold = getattr(policy, 'ladder_hold', None)
         skipped = list(policy.ladder_skipped)
-    finally:
-        policy.ladder_survey = False
-        _restore(policy, saved)
-        for name, value in kept.items():
-            if value is _MISSING:
-                if hasattr(policy, name):
-                    delattr(policy, name)
-            else:
-                setattr(policy, name, value)
-        if rng is not None:
-            policy.rng.setstate(rng)
-        policy.pin_events = events
     return offers, labels, hold, skipped
 
 
@@ -1726,17 +1769,36 @@ def hunt_price(policy, snapshot):
 
 
 def hunt_blocked(policy, snapshot):
-    """Why the Pokédex hunt cannot start, or None. A hunt whose catch the battle would refuse to throw at,
-    by the spare ball rule (planning/throws.py), waits for balls or money, so a run whose last balls are
-    kept does other work instead of fleeing every target it finds. So does a hunt whose battle would
-    refuse nearly every copy it meets (hunt_refused)."""
-    from .ledger import spare_throw
+    """Why the Pokédex hunt cannot start, or None: its battle would refuse nearly every copy it meets
+    (hunt_refused). The balls of every hunt are asked in one place (Rungs.unarmed)."""
     target = policy.collection.get('target')
-    if target and not spare_throw(policy, snapshot, target['species']):
-        return NO_SPARE_BALL
     if target and hunt_refused(policy, snapshot, target['species']):
         return CATCH_REFUSED
     return None
+
+
+# The hunts the step stopped with no ball and no buy trip, though the ladder had counted on one: {goal key:
+# [clock, *what the refusal rested on]}. It is no stand-down, so the hunt's backoff and count stay as they are.
+EMPTY_HUNTS = 'empty_hunts'
+EMPTY_HUNT_FRAMES = 3600
+
+
+def _refusal(policy, snapshot):
+    from .errands import BUY_KEY
+    return [snapshot.map, snapshot.money, standing_down(policy, BUY_KEY)]
+
+
+def note_empty(policy, snapshot, goal):
+    """Set the ``goal`` the step found no buy trip for aside, so the next decision runs other work."""
+    standdown_monitor(policy).rows(EMPTY_HUNTS)[goal.key] = [policy.clock, *_refusal(policy, snapshot)]
+
+
+def noted_empty(policy, snapshot, goal):
+    """Whether ``goal`` is still set aside. Only a hunt with no ball asks, so a found ball ends it at once. The
+    map, the money or the ball purchases' stand-down changing ends it too, and so does the wait."""
+    row = policy.monitor_tables.get(EMPTY_HUNTS, {}).get(goal.key)
+    return (row is not None and policy.clock - row[0] < EMPTY_HUNT_FRAMES
+            and list(row[1:]) == _refusal(policy, snapshot))
 
 
 RETURNED_LEGENDS = frozenset({243, 244, 245, 249, 250, 251})
@@ -1848,10 +1910,7 @@ def pokedex_hunt(policy, snapshot, Goal, current_time):
         if choices:
             target = dict(min(choices, key=lambda row: row[:-1])[-1], started=policy.decisions)
             target['expected'] = target_expected(policy, snapshot, target, distances.get(target['map'], 0) % 9999)
-            state['target'] = target = kinds.target(target)
-            shadow = getattr(policy, 'shadow', None)
-            if shadow is not None:
-                shadow.compare('hunt', lambda: hunt_candidates(choices), choice_key(target))
+            state['target'] = kinds.target(target)
         else:
             return None
     return hunt(policy, snapshot, Goal)

@@ -37,6 +37,7 @@ from .collection import named_on_ladder
 from . import journal
 from ..runtime import same_battle
 from .ledger import balls
+from .menus import drop_menu
 from .policy import Policy, back_out
 from .release import headroom
 from pokecore.gen2.ram import BADGES, read_snapshot
@@ -485,6 +486,8 @@ class Emulator(EmulatorBase):
                  and metadata.get('trade_id') == hold.get('id'))
         with open_state(path) as source:
             self.pb.load_state(source)
+        if watch := getattr(self, 'goal_watch', None):
+            watch.loaded(getattr(self.policy, 'goal', None))
         # A raw state restores the clock's zero point but not the lock, so lock again at the furthest reading.
         self._sync_clock(metadata, running, fresh=fresh)
         for button in BUTTONS:
@@ -593,7 +596,7 @@ class Emulator(EmulatorBase):
         if hasattr(self, 'goal_time'):
             from ..goal_time import gen2_view
             self.goal_time.observe(*gen2_view(self.policy), self.frame)
-        if not self.store.get('trade_hold') and not self.preparation and not self.manual_mode:
+        if not self.store.read('trade_hold') and not self.preparation and not self.manual_mode:
             from . import store_observe
             events, changed = store_observe.observe(self, snapshot, self.play_clock.frames)
             for event in events:
@@ -665,7 +668,7 @@ class Emulator(EmulatorBase):
         can undo an attempt that ran out of attacks.
         """
         lobby = self.data.map_ids['INDIGO_PLATEAU_POKECENTER_1F']
-        if not before or before.map == lobby or snapshot.map != lobby or self.store.get('trade_hold'):
+        if not before or before.map == lobby or snapshot.map != lobby or self.store.read('trade_hold'):
             return
         try:
             self.store.write_checkpoint(self._state_bytes(), self._manifest(), name=LEAGUE_CHECKPOINT)
@@ -790,7 +793,9 @@ class Emulator(EmulatorBase):
         self._event(Event('stall', f'Gave up on “{label}” for now',
                           f'{why.capitalize()} at {snapshot.map_name} and {reloads} reloads did not '
                           'help, so it waits while other goals run.', priority=HIGH), snapshot)
-        policy.goal, policy.menu, policy.ladder_rung, policy.ladder_record = None, None, None, None
+        policy.goal, policy.ladder_rung, policy.ladder_record = None, None, None
+        policy.pick = policy.pick_offer = None
+        drop_menu(policy)
         self._reset_watch()
         return until
 
@@ -835,7 +840,9 @@ class Emulator(EmulatorBase):
         self._event(Event('stall', f'Set aside: {label}',
                           f'{failure.detail.capitalize()} at {snapshot.map_name}, so it waits while other goals '
                           'run and comes back later.', priority=LOW), snapshot)
-        policy.goal = policy.menu = None
+        # An open talk keeps the goal it began under (Policy.step), so the pick goes too.
+        policy.goal = policy.pick = policy.pick_offer = None
+        drop_menu(policy)
         self.failure_streak = 0
         self._reset_watch()
         return True
@@ -993,7 +1000,7 @@ class Emulator(EmulatorBase):
             self.audio.clear()
             self.policy.on_restore()
             self.statistics.previous = None
-        self.policy.menu = None
+        drop_menu(self.policy)
         self.reloads += 1
         self.last_reload = time.time()
         if restored:
@@ -1002,7 +1009,7 @@ class Emulator(EmulatorBase):
 
     def _check_guards(self):
         """Escalate from a gentle policy reset, to exploratory buttons, to reloading an older save."""
-        if self.paused or self.manual_mode or self.preparation or self.store.get('trade_hold'):
+        if self.paused or self.manual_mode or self.preparation or self.store.read('trade_hold'):
             self.stuck_frame = self.screen_frame = self.progress_frame = self.frame
             self.progress_exempt = self.play_clock.exempt
             return
@@ -1066,7 +1073,7 @@ class Emulator(EmulatorBase):
         self._check_stall()
 
     def _take_control(self, name):
-        self.policy.menu = None
+        drop_menu(self.policy)
         self.policy.on_restore()
 
     def _resume(self):
@@ -1096,8 +1103,6 @@ class Emulator(EmulatorBase):
         self.statistics = Statistics(self.store, clock=lambda: self.play_clock.status())
         self.goal_time = GoalTime(self.store)
         self.legendary_recovery = Recovery()
-        if watch := getattr(self, 'goal_watch', None):
-            watch.restart()
         self.pb = self._boot(tracer=getattr(self, 'tracer', None))
         self._sync_clock()
         self.options_written = None
@@ -1145,7 +1150,7 @@ class Emulator(EmulatorBase):
                             break
                     if not running:
                         break
-                    if self.store.get('trade_hold'):
+                    if self.store.read('trade_hold'):
                         self.last_activity = time.monotonic()
                         time.sleep(0.03)
                         continue
@@ -1199,20 +1204,19 @@ class Emulator(EmulatorBase):
         from ..pcvalue import boxes_full
         from ..stall_truth import observe_help
         from .release import room
-        from .training import training_goal, training_slot
+        from ..progress_events import paged, trained
         # The same help request and progress line as Red, Blue and Yellow (Supervisor.help_request).
-        held, frames = self.paused or self.manual_mode, self.play_clock.frames
+        held, frames, snapshot = self.paused or self.manual_mode, self.play_clock.frames, self.snapshot
         shared = dict(held=held, waiting=self.waiting, loop=None if held else Emulator._looping(self))
 
         def full():
-            return boxes_full(getattr(self.policy, 'boxes_full', False), room(self.snapshot) if self.snapshot else None)
+            return boxes_full(getattr(self.policy, 'boxes_full', False), room(snapshot) if snapshot else None)
         # The party slot in training, which the Stats page marks, and the level it trains to, as Red, Blue
         # and Yellow send them.
-        trainee = training_slot(self.policy, self.snapshot) if self.snapshot else None
-        goal = training_goal(self.policy, self.snapshot, trainee)
+        trainee, goal = trained(paged(self, self.store), snapshot.party if snapshot else ())
         return {**self._shared_status(), 'generation': 2,
                 'strategy': {**self.policy.details(), 'trainee': trainee, 'trainee_goal': goal},
-                'game': state_view(self.snapshot, egg_view=True) if self.snapshot else None,
+                'game': state_view(snapshot, egg_view=True) if snapshot else None,
                 'clock': getattr(self, 'game_clock', None), 'areas_discovered': len(self.history['maps']),
                 'glitched': self.invalid_frame is not None and self.frame - self.invalid_frame > 300,
                 'help_request': observe_help(self, self.supervisor.help_request(

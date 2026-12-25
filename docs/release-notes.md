@@ -1,90 +1,91 @@
-# PokeSim 0.7.15 release
+# PokeSim 0.7.17 release
 
-This release fixes what PokeSim wrote or deleted wrongly, wastes less play in Red, Blue and
-Yellow and in Gold, Silver and Crystal, gives Red's CPU back, and reworks the Stats page.
-There is no schema version change.
+This release gets stuck games moving again. Whole games now get past the places where they
+could stop for good, teams train and heal in a smarter order, and adventures that have reached
+every goal keep hunting. The PC no longer flickers, and shiny and perfect Pokémon get names that
+show it. There is no schema version change.
 
-## Data fixes
+## What you see on the pages
 
-- A Gen I shiny caught with a ball no longer gets a "Shiny ... could not be caught" journal
-  entry. Since 0.7.8, 51 of 52 Gen I shiny catches wrote one. Gold, Silver and Crystal wrote
-  none. Entries already written stay as they are.
-- A backup Load stopped partway, by a deploy, a restart or the memory limit, no longer leaves a
-  broken copy in the Library. The next start deletes the half copy, and trying the Load again
-  makes one copy, not two.
-- With `EVENT_RETENTION_DAYS` set, badges, League wins, first Pokédex entries and other
-  milestones stay in the journal with their screenshot and save. Only routine entries expire.
-  The setting is off unless set.
-- Each evolution of one species into the next is one kind of milestone, so repeat evolution
-  screenshots fall under `EVENT_MILESTONE_SHOT_KEEP`. In Red, Blue and Yellow the nickname used
-  to make each evolution a new kind that was never cut. Entries already written keep their
-  kind, so the first start after the upgrade removes no files.
+- The PC, the party and the Pokédex no longer flicker when they refresh. Only the cards that
+  changed are drawn again, so your scroll position stays.
+- A Pokédex entry opens in a window in the middle of the page, like a Pokémon in the PC, with
+  your copies and the family beside the base stats. One of your copies opens in the same window
+  with a Back key.
+- The PC value in a Pokémon's window has space around its text, and on a phone the release key
+  shows its whole label.
+- The unlit part of the Library and Stats meters is lighter, and the Stats meters have the same
+  outline as the others, so a level is easier to read.
 
-## Play
+## Games that got stuck
 
-- In Red, Blue and Yellow, two copies of one Pokémon with the same trainer ID, DVs and family
-  each count on their own. Only copies in the party earn level credit, and when copies tie only
-  the first trains, so the pick no longer flips between them.
-- Red uses less CPU with the same decisions. A story change, such as a door or a cleared
-  block, now drops only the cached routes into the changed map. On 3 test saves, Red saved 91
-  to 417 CPU seconds per hosted hour from this change alone, which shows as more frames an hour.
-- In Red, Blue and Yellow, a catch the PC would keep goes past five balls while the bag holds
-  enough above the shop's reserve, and a ball goes in when the PC box is full but the party has
-  room, as the game allows.
-- In Red, Blue and Yellow, a shopping trip for medicine alone walks only to a mart that sells
-  a restore the bag has room for.
-- In Gold, Silver and Crystal, a ball buy leaves the 3,000 a waiting Day Care pairing needs.
-- A game that stays stuck after a reload in place loads the save from the start of its quiet
-  stretch, then holds and raises one "Stuck: reloads did not help" event. In Gold, Silver and
-  Crystal, a wait for a time or a day that lasts past one game week now counts as stuck.
-- A worker restart in a battle no longer starts the battle afresh.
+- An adventure stuck in one of these places gets out by itself after the update:
+  - Red and Blue: the rival on the S.S. Anne, after a loss to him without Cut.
+  - Red, Blue and Yellow: the stairs of the Pokémon Mansion's cellar.
+  - Yellow: the quiz doors in Blaine's gym.
+  - Gold, Silver and Crystal: the Goldenrod underground with a tired team.
+- In Red, Blue and Yellow, the ghost under the last stairs of Pokémon Tower is fought to the
+  end once the team has the Silph Scope. Before, a hurt team could run from it for hours.
+- In Red, Blue and Yellow, a hurt team in Silph Co. walks to a Pokémon Center it can really
+  reach, and a trainer who interrupts a step there no longer makes the bot give up on an open
+  path.
+- A hunt that runs out of balls goes to buy more, or gives way to other work.
 
-## App fixes
+## Training and healing
 
-- The Trading page of a Gold, Silver or Crystal adventure no longer fails while the game plays.
-  In a test, 42 of 60 page loads failed. A game busy for more than 10 s now says so.
-- Starting an adventure whose last worker has not exited yet asks you to try again in a
-  moment, instead of starting a second worker on the same files.
-- A Cable Club trade that is committed but cannot finish yet no longer blocks every backup.
-- A failed import shows its reason on the Library card, not internal file paths.
+- In Red, Blue and Yellow, the best fighter leads while the team trains for a gym or the
+  League, and after a lost boss fight. Training for Giovanni happens in the Pokémon Mansion,
+  where the wild Pokémon are stronger.
+- In Red, Blue and Yellow, a team that is strong enough for a gym but hurt heals and takes on
+  the leader. Before, it went off to train.
+- In Gold, Silver and Crystal, a strong party no longer turns back to a Pokémon Center because
+  one member has used up its strong moves.
+- In Red, Blue and Yellow, only Pokémon that the PC would keep are trained, so more time goes to
+  hunts and League runs. Level gains can be fewer per day.
+- Restarting an adventure also forgets which bosses the old game lost to, so the new game does
+  not train for old losses.
 
-## Stats page
+## After the last goal
 
-- The page opens with what the adventure is doing right now, then its progress beside recent
-  progress, its collection and shiny totals, and one history chart with a picker. The other
-  sections start closed.
-- The individual DV highlight and the Potential charts are removed. In Pokédex reads
-  Registered, and Caught reads Catches and gifts.
-- Fixed: a page stuck on "Reconnecting…", unknown values drawn as 0 in a history chart, a
-  desktop game picker that stopped at 1 MB, a Trading warning shown only in a tooltip, and a
-  sort button whose screen reader label said the opposite of its text.
+- A Red, Blue or Yellow adventure that has reached every goal no longer stands still. It hunts
+  for better copies and runs the Kanto Marathon when no hunt is left.
+- In Gold, Silver and Crystal, a breeding project ends once its own egg has hatched, and the
+  parents come home. Before, it could start over.
+- In Gold, Silver and Crystal, a Johto Marathon with no way on ends at once and shows as called
+  off.
+
+## Names, gifts and trades
+
+- A newly caught shiny or perfect Pokémon gets a nickname that shows it, such as SHINYFROG or
+  FROGPRIME. The Nickname pool dialog has four new lists of words you can edit. Empty both
+  lists of a kind to turn it off. Pokémon you already have keep their names, and so do
+  starters and gifts from people in Red, Blue and Yellow.
+- In Red, Blue and Yellow, a gift Pokémon shows as "Joining the team" while its nickname is
+  typed.
+- In Gold, Silver and Crystal, the game trades with people in the towns only for a Pokémon it
+  wants, and no longer just because it holds spare copies. An item the traded Pokémon holds goes
+  back to the bag first.
+- In Gold, Silver and Crystal, the trip that fetches and teaches Flash goes on after a stop at a
+  Pokémon Center or a shop.
+- In Gold, Silver and Crystal, a Cable Club trade no longer fails when a party member has a
+  status that a cure in the bag can treat.
+- In Gold, Silver and Crystal, a run that sells items to buy balls keeps the TMs it still needs.
 
 ## For hosts
 
-- `tools/deploy_host.sh` waits on one release gate, the same one the merge, the tag and the
-  publication use. It reads only the main push runs of the commit and stops at once on a test
-  that ran and failed. For a release version, it also waits for the published GitHub release.
-- The first missed health check of a game logs at INFO. A second in a row still warns.
-- `pokesim smoke --with-backup` waits up to 900 s for its backup.
+- Words in the `NICKNAME_` environment variables follow the same rules as the dialog. A word the
+  game's keyboard cannot type stops the start with an error that names the variable.
+- `tools/deploy_host.sh`: an ordinary deploy no longer waits for macOS and Windows test jobs.
+  See [operations](operations.md).
 
-## For contributors
-
-- pokecore moves to 0.14.1, which lets a Gen I ball go in at a full box while the party has
-  room.
-- Tag pushes no longer run CI or the Python install. Those runs repeated the main push runs of
-  the same commit.
-- The run limits start their stall clock when collection ends, so a slow collection no longer
-  ends a run before its first test.
-- The unused manual Cable Club session code and its `--cable-session` worker flag are removed.
-
-See the [changelog](../CHANGELOG.md#0715) for every change.
+See the [changelog](../CHANGELOG.md#0717) for every change.
 
 ## Upgrading
 
-Back up the complete library. Set `POKESIM_IMAGE=ghcr.io/afk-sapien/pokesim:0.7.15`
+Back up the complete library. Set `POKESIM_IMAGE=ghcr.io/afk-sapien/pokesim:0.7.17`
 and run `docker compose pull` followed by `docker compose up -d --wait`.
 Keep the existing data mount and project name. Python users can follow the
-[installation guide](desktop.md). pokecore moves to 0.14.1 and PyBoy RS stays at 0.2.0.
+[installation guide](desktop.md). pokecore moves to 0.14.3 and PyBoy RS stays at 0.2.0.
 
 Adventures continue from their saves. Each adventure's database stays at schema version 6 and
-the Library database stays at version 2, so 0.7.14 can open everything 0.7.15 writes.
+the Library database stays at version 2, so 0.7.16 can open everything 0.7.17 writes.

@@ -13,9 +13,12 @@ from collections import Counter
 from dataclasses import replace
 import math
 
+from pokecore.gen2.battle_power import NO_DIRECT_DAMAGE
+
 from ..planning import boss, throws
 from ..planning.decide import BAG_FULL
 from ..planning.ledger import BOX, HP, MONEY, PARTY, PP, PRICELESS, Ledger, Need, Resources, Shortfall, Unit
+from ..planning.stance import HUNT
 from ..runtime.ledger import pokemon_key
 from . import champion_shop
 from .champion_shop import SUPPLIES
@@ -25,6 +28,9 @@ from .standdown import stand_down, standing_down
 
 # A Pokémon under this share of its HP sends the run to a Pokémon Center.
 HEAL_LINE = 0.6
+# Levels a lead may stand behind the party's strongest before the level reorder puts that one in front
+# (training.level_lead_slot).
+LEAD_LAG = 5
 # How the Gold, Silver and Crystal move table names the attacks the boss check weighs apart
 # (planning/boss.py): hits per use as the battle scores them, the self-KO moves, and level and set damage.
 EFFECTS = boss.Effects(
@@ -81,7 +87,7 @@ def kept_item(data, snapshot, mon, trade=False, group=()):
     with ``mon``, the whole party in a Cable Club session, so a copy on one of them does not stay. Every way
     a Pokémon leaves the save asks this first: a release (release.may_release), an automatic offer
     (trading.offers) and the walk to the Cable Club or the Time Capsule (preparation.Preparation.advance).
-    An NPC trade takes only a Pokémon that holds nothing (npc_trades.candidate).
+    An NPC trade takes the item off first, whatever it is (npc_trades.arrive).
     """
     item = mon.held_item
     if not item or item not in wanted_items(data):
@@ -144,8 +150,11 @@ def attack_strength(data, mon, move):
 
 
 def strong_pp(data, mon):
-    """Uses left of the attacks ``mon`` fights with: those within boss.STRONG_SHARE of its strongest."""
-    return boss.strong_uses([attack_strength(data, mon, move) for move in mon.moves], mon.pp)
+    """Uses left of the attacks ``mon`` fights with on a walk: those within boss.STRONG_SHARE of its
+    strongest, or None with no attack. A move the battle scores zero (NO_DIRECT_DAMAGE), like Counter, is none."""
+    strengths = [0 if data.moves.get(move, {}).get('effect') in NO_DIRECT_DAMAGE else attack_strength(data, mon, move)
+                 for move in mon.moves]
+    return boss.strong_uses(strengths, mon.pp) if any(strengths) else None
 
 
 def fighter(data, mon):
@@ -201,20 +210,24 @@ def battle_room(data, snapshot):
     """The HP and PP the party can spend before a Pokémon Center is due.
 
     HP is the fewest points any Pokémon has left above the heal line, and none for one with a status.
-    PP is the fewest uses left to any Pokémon that has an attack of the attacks it fights with
-    (strong_pp), so a spare weak attack does not hide spent strong ones. A party with no attack at all
-    is never sent to heal for PP, so its PP room is one. Either at zero means the heal walk is due.
+    PP is the most uses left of the attacks a member fights with, so a spare weak attack does not hide
+    spent strong ones. Only members the level reorder leaves in front count (LEAD_LAG), so a low partner
+    or a field-move carrier never keeps a spent team walking. The other members count only when none of
+    those has an attack, or a team led by a Ditto would never heal its PP. The fewest of any member once decided:
+    a Crystal lead whose one strong attack has 5 uses turned the party back from Mt. Mortar about 590 times,
+    while two more members of its level held 45 and 30. A party with no attack at all is never sent to heal
+    for PP, so its PP room is one. Either at zero means the heal walk is due.
     """
     return members_room(data, [mon for mon in snapshot.party if not mon.egg])
 
 
 def members_room(data, mons):
     """battle_room for the Pokémon ``mons`` alone."""
-    def power(move):
-        return data.moves.get(move, {}).get('power', 0)
     hp = min((0 if mon.status else max(0, mon.hp - math.ceil(mon.max_hp * HEAL_LINE) + 1) for mon in mons), default=0)
-    pp = min((strong_pp(data, mon) for mon in mons if any(power(move) for move in mon.moves)), default=1)
-    return {HP: hp, PP: pp}
+    attackers = [(mon.level, left) for mon in mons if (left := strong_pp(data, mon)) is not None]
+    top = max((mon.level for mon in mons), default=0)
+    fit = [left for level, left in attackers if level + LEAD_LAG >= top]
+    return {HP: hp, PP: max(fit or [left for _, left in attackers], default=1)}
 
 
 def battle_ledger(data):
@@ -671,6 +684,39 @@ def hunt_balls(policy, snapshot, every=False):
     return balls if every else balls - reserved_ultras(policy, snapshot)
 
 
+def master_target(policy, snapshot, species):
+    """Whether the battle gives the Master Ball to a catch of legendary ``species``. A static one waits for its
+    own room, so it leaves the ball to a roaming beast still wanted."""
+    from .quests import beasts_roaming, static_legend
+    return species in {243, 244, 245, 249, 250, 251} and not (
+        static_legend(policy.data, species) and beasts_roaming(policy, snapshot))
+
+
+def no_ball(policy, snapshot, species):
+    """Whether the bag holds no ball a hunt for ``species`` may throw, the spare throw floor counted too. None
+    is a shiny session, whose catch has no floor. Such a hunt goes on only as a trip to buy balls
+    (errands.Shop.restocks)."""
+    if species is not None and holds_master(policy, snapshot) and master_target(policy, snapshot, species):
+        return False
+    return (hunt_balls(policy, snapshot, keeps_every_ball(policy, snapshot, species)) < 1
+            or species is not None and not spare_throw(policy, snapshot, species))
+
+
+def holds_master(policy, snapshot):
+    return bool(dict(snapshot.pockets['balls']).get(policy.data.items['MASTER_BALL']))
+
+
+def empty_hunt(policy, snapshot, goal):
+    """Whether ``goal`` goes out to catch, or prepares a trip that does, with no ball it may throw. The walk to
+    buy a trip's balls is what such a trip needs, so it is none."""
+    from .quests import BALL_BUY
+    trip = getattr(goal, 'trip', None) or goal
+    species = getattr(trip, 'species', None)
+    if getattr(goal, 'key', None) == BALL_BUY or species is None and getattr(trip, 'kind', None) is not HUNT:
+        return False
+    return no_ball(policy, snapshot, species)
+
+
 def ball_affordable(data, snapshot):
     """Whether the shop's ball errand can buy a ball: a Poké Ball, the cheapest it looks for, costs no
     more than the money past what the reservations hold, as ball_sale counts it."""
@@ -724,12 +770,12 @@ def money_books(data, snapshot, goal=None, sales=True):
 
 
 def fund_units(data, snapshot):
-    """Bag entries that sell for money: valuables first, then TMs no plan teaches, cheapest to buy again."""
+    """Bag entries that sell for money: valuables first, then TMs no quest asks for, cheapest to buy again."""
     from .champion_shop import RENEWABLE, tm_price
-    from .tower import MACHINES
+    from .quests import asked_machines
     valuables = [data.items[name] for name in VALUABLES if name in data.items]
     machines = {data.items[f'TM{number:02d}']: number for number in range(1, 51) if f'TM{number:02d}' in data.items}
-    taught = {data.items[name] for _, name in MACHINES if name in data.items}
+    asked = asked_machines(data, snapshot)
     rows = []
     for item, count in snapshot.items:
         sale = data.item_attributes.get(item, {}).get('price', 0) // 2 * count
@@ -737,7 +783,7 @@ def fund_units(data, snapshot):
             continue
         if item in valuables:
             value, order = 0, (valuables.index(item),)
-        elif item in machines and item not in taught:
+        elif item in machines and item not in asked:
             tier = 1 if machines[item] in RENEWABLE else 2
             value, order = (tier * TIER + tm_price(data, item)) * sale, (item,)
         else:
@@ -819,8 +865,10 @@ def supplies(policy, snapshot):
 def spare_throw(policy, snapshot, species):
     """Whether an ordinary catch may throw a ball, by the rule in planning/throws.py: a one-time
     encounter with a ball in the bag, more than the last few balls, or money past the reservations to
-    buy the floor back."""
+    buy the floor back. A legendary the Master Ball goes to may always throw that one."""
     data = policy.data
+    if holds_master(policy, snapshot) and master_target(policy, snapshot, species):
+        return True
     def restock():
         books = money_books(data, snapshot, sales=False)
         return books.reserve('throw', Need(money=price(data, 'POKE_BALL') * HUNT_BALLS)).ok

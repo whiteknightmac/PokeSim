@@ -1,5 +1,5 @@
 """Opponent preparation and party development using observable team capabilities."""
-from dataclasses import asdict
+from dataclasses import asdict, replace
 
 from .battle import HEALING, damage, effectiveness, ranked_moves
 from ..game_data import current_variant
@@ -353,6 +353,12 @@ def next_opponent(s):
 _READINESS = {}
 
 
+def rested(mon):
+    """``mon`` as the nurse hands it back: full HP, no status and full PP."""
+    return replace(mon, hp=mon.max_hp, status=0,
+                   pp=tuple(mon.max_pp) or tuple(MOVES.get(move, {}).get('pp', 0) for move in mon.moves))
+
+
 def readiness(s, bit=None):
     """Estimate the party against the next opponent, or the one ``bit`` names.
 
@@ -415,7 +421,7 @@ def _readiness(s, bit):
     concerns = []
     if not best or not matched(best['score']):
         concerns.append('The strongest matchup still needs preparation')
-    if any(p.status or not p.hp for p in s.party):
+    if any(p.status or not p.hp and not p.pending for p in s.party):
         concerns.append('Heal fainted partners or status conditions')
     if best and best['pp'] < 8:
         concerns.append('Restore attack PP before the next challenge')

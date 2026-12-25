@@ -100,11 +100,12 @@ class ErrandPart:
 
     def heal_blocked(self, snapshot):
         """Whether healing stands down here: the League, the transmitter room, Ice Path, the Goldenrod
-        warehouse, or Burned Tower before the beasts run."""
+        warehouse and shutters, or Burned Tower before the beasts run."""
         if (self.in_transmitter_room(snapshot) or self.in_league(snapshot)
                 or self.constant(snapshot).startswith('ICE_PATH_')
-                or self.constant(snapshot) in {
-                    'GOLDENROD_UNDERGROUND_WAREHOUSE', 'GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES'}):
+                or self.constant(snapshot) == 'GOLDENROD_UNDERGROUND_WAREHOUSE'
+                # The shutters are rows 0 to 13. The street lobbies below them are on the way to the nurse.
+                or self.constant(snapshot) == 'GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES' and snapshot.y < 14):
             return True
         return (snapshot.map == self.data.map_ids['BURNED_TOWER_B1F']
                 and (not snapshot.event('EVENT_RELEASED_THE_BEASTS') or self.data.game == 'crystal'
@@ -120,7 +121,8 @@ class ErrandPart:
         goal = self.goal
         verdict, rows = league.check(
             BOSS_TABLE, self, goal, fighters(self.data, snapshot), lambda: not blocked and self.center(snapshot) is not None,
-            where=snapshot.map, inside=self.in_league(snapshot), center=self.constant(snapshot).endswith('POKECENTER_1F'),
+            where=snapshot.map, inside=self.in_league(snapshot), champion=league.won(BOSS_TABLE.league_row, snapshot),
+            center=self.constant(snapshot).endswith('POKECENTER_1F'),
             treatment=lambda: league_treatment(self.data, snapshot) is not None, title=lambda: goal.label,
             names=lambda: [mon.name for mon in snapshot.party if not mon.egg], quiet=getattr(self, 'ladder_survey', False))
         if rows:

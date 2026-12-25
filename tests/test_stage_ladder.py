@@ -21,6 +21,15 @@ CARTRIDGES = Path(os.environ.get('GEN2_CARTRIDGE_DIR', ROOT / 'roms'))
 GEN2_DATA = os.environ.get('GEN2_DATA_DIR')
 
 
+@pytest.fixture(autouse=True)
+def no_work_limits(tmp_path_factory, monkeypatch):
+    """The gate's work counts have their own test."""
+    path = tmp_path_factory.mktemp('limits') / 'work-limits.json'
+    path.write_text(json.dumps({'frames': 216000, 'games': {}}), encoding='utf-8')
+    monkeypatch.setattr(stage_ladder, 'WORK_LIMITS', path)
+    return path
+
+
 def gen1(**fields):
     return SimpleNamespace(**{'map': 0, 'badges': 0, 'hall_of_fame_count': 0, **fields})
 
@@ -105,7 +114,7 @@ def test_a_stall_keeps_a_bundle_and_goes_back_to_the_save_before_it(tmp_path, mo
     run = FakeRun()
     cartridge = SimpleNamespace(version='red', generation=1, sha1='abc')
     snapshot = SimpleNamespace(valid=True, in_battle=0, textbox=False, start_menu=False, map=0x26, badges=0,
-                               hall_of_fame_count=0)
+                               hall_of_fame_count=0, map_name='Viridian City', party=[], money=0)
     monkeypatch.setattr(stage_ladder, 'prepare', lambda rom, code: (cartridge, ''))
     monkeypatch.setattr(stage_ladder, 'open_fresh', lambda *args: (run, QuietWatch(), lambda: snapshot))
     ladder = tmp_path / 'red'
@@ -121,6 +130,48 @@ def test_a_stall_keeps_a_bundle_and_goes_back_to_the_save_before_it(tmp_path, mo
     assert json.loads((bundle / 'report.json').read_text(encoding='utf-8'))['policy_reason'] == 'Walking in circles'
     assert json.loads((ladder / 'new_game' / 'scenario.json').read_text(encoding='utf-8'))['name'] == 'ladder-red-new_game'
     assert not (ladder / '.work').exists()
+
+
+def test_a_snapshot_until_a_rung_keeps_that_rung_alone_and_stops_there(tmp_path, monkeypatch):
+    run = FakeRun()
+    cartridge = SimpleNamespace(version='red', generation=1, sha1='abc')
+
+    def read():
+        return SimpleNamespace(valid=True, in_battle=0, textbox=False, start_menu=False, map=0x26,
+                               badges=0xFF if run.frame >= 1200 else 0, hall_of_fame_count=0,
+                               map_name='Viridian City', party=[], money=0)
+    monkeypatch.setattr(stage_ladder, 'prepare', lambda rom, code: (cartridge, ''))
+    monkeypatch.setattr(stage_ladder, 'open_fresh', lambda *args: (run, QuietWatch(), read))
+    ladder = tmp_path / 'red'
+    assert main(['snapshot', 'red.gb', str(ladder), '--until', 'badges_8']) == 0
+    report = json.loads((ladder / 'snapshot-report.json').read_text(encoding='utf-8'))
+    assert [kept['rung'] for kept in report['kept']] == ['badges_8'] and report['finished'] and run.frame == 1800
+    with pytest.raises(SystemExit, match='Unknown rung champion_first'):
+        main(['snapshot', 'red.gb', str(ladder), '--until', 'champion_first'])
+
+
+def test_a_snapshot_says_where_the_game_is_each_hour_and_where_it_ended(tmp_path, monkeypatch, capsys):
+    run = FakeRun()
+    run.policy.goal = SimpleNamespace(key='train_boulder')
+    cartridge = SimpleNamespace(version='red', generation=1, sha1='abc')
+    hour = 60 * 3600
+
+    def read():
+        # The first badge comes after half an hour. A read during a map change is not valid and says nothing.
+        badges, valid = 1 if run.frame >= hour // 2 else 0, run.frame != hour
+        return SimpleNamespace(valid=valid, in_battle=0, textbox=False, start_menu=False, map=0x26,
+                               badges=badges if valid else 0xFF, hall_of_fame_count=0, map_name='Viridian City',
+                               party=[SimpleNamespace(level=5), SimpleNamespace(level=14)], money=365)
+    monkeypatch.setattr(stage_ladder, 'prepare', lambda rom, code: (cartridge, ''))
+    monkeypatch.setattr(stage_ladder, 'open_fresh', lambda *args: (run, QuietWatch(), read))
+    ladder = tmp_path / 'red'
+    assert main(['snapshot', 'red.gb', str(ladder), '--quiet', '600', '--game-hours', '2.5']) == 1
+    told = 'goal train_boulder, Viridian City, 1 badges, highest level 14, money 365'
+    hours = [line for line in capsys.readouterr().out.splitlines() if line.startswith('hour ')]
+    assert hours == [f'hour 1.0: {told}, 0.5 hours since the last badge',
+                     f'hour 2.0: {told}, 1.5 hours since the last badge']
+    report = json.loads((ladder / 'snapshot-report.json').read_text(encoding='utf-8'))
+    assert report['where'] == f'hour 2.5: {told}, 2.0 hours since the last badge'
 
 
 def test_a_repeat_stall_in_the_same_minute_keeps_both_bundles(tmp_path):
@@ -446,6 +497,58 @@ def test_the_gate_fails_and_names_a_baseline_rung_whose_save_is_missing(tmp_path
     assert main(args + ['--ladder', 'red']) == 0
 
 
+def test_the_gate_fails_when_a_deep_save_does_or_repeats_more_work_than_its_limit(tmp_path, monkeypatch, capsys,
+                                                                                  no_work_limits):
+    root = tmp_path / 'ladders'
+    _ladder(root, 'red', 1, '', ['badges_2'])
+    rung = {'stall': None, 'stalls': 0, 'errors': 0, 'waste': 10.0, 'restock': 5.0, 'milestones': 0, 'story': []}
+    (root / 'gate-baseline.json').write_text(json.dumps({
+        'frames': stage_ladder.GATE_FRAMES, 'seeds': [7, 8, 9], 'rungs': {'red/badges_2': rung}}), encoding='utf-8')
+    limit = {'memory_decodes': {'count': 100, 'same': 40}}
+    no_work_limits.write_text(json.dumps({'frames': 216000, 'games': {'red': limit}}), encoding='utf-8')
+    counts = dict(limit)
+    played = []
+
+    def fake(command, env, **_):
+        if 'gate-rung' in command:
+            at = command.index('gate-rung')
+            summary = dict(_result(command[at + 2], ladder='red'), frames=stage_ladder.GATE_FRAMES)
+            Path(command[at + 3], 'summary.json').write_text(json.dumps(summary), encoding='utf-8')
+            return SimpleNamespace(returncode=0)
+        played.append((command[command.index('--fixture') + 1], command[command.index('--frames') + 1],
+                       env['PYTHONHASHSEED']))
+        if not counts:
+            return SimpleNamespace(returncode=1)
+        output = Path(command[command.index('--output') + 1])
+        output.mkdir()
+        (output / 'result.json').write_text(json.dumps({'work': counts}), encoding='utf-8')
+        return SimpleNamespace(returncode=0)
+
+    monkeypatch.setattr(stage_ladder.subprocess, 'run', fake)
+    monkeypatch.setattr(stage_ladder, 'GATE_BASELINE', root / 'gate-baseline.json')
+    monkeypatch.setenv(stage_ladder.GATE_HELD, '1')
+
+    def gate(name):
+        code = main(['gate', str(tmp_path / 'roms'), str(root), '--out', str(tmp_path / name)])
+        return code, capsys.readouterr().out
+    assert gate('level')[0] == 0
+    assert played == [(str(tmp_path / 'speed-fixtures' / 'red-deep'), '216000', '0')]
+    counts['memory_decodes'] = {'count': 100, 'same': 41}
+    code, out = gate('repeats')
+    assert code == 1 and 'red work: memory_decodes repeated with nothing new 41 times, limit 40' in out
+    assert json.loads((tmp_path / 'repeats' / 'gate-report.json').read_text(encoding='utf-8'))['work'] == {'red': counts}
+    counts['memory_decodes'] = {'count': 90, 'same': 40}
+    code, out = gate('fewer')
+    assert code == 0 and 'red work: memory_decodes done 90 times, so lower its limit of 100' in out
+    counts['goal_drafts'] = {'count': 1, 'same': 0}
+    code, out = gate('unknown')
+    assert code == 1 and 'red work: goal_drafts has no limit' in out
+    # A run that fails, for a lost fixture or an error, never passes for want of counts.
+    counts.clear()
+    code, out = gate('failed')
+    assert code == 1 and 'red work: no counts' in out
+
+
 def _git(root, *command):
     return subprocess.run(['git', '-C', str(root), '-c', 'user.name=gate test', '-c', 'user.email=gate@example.com',
                            '-c', 'commit.gpgsign=false', *command], check=True, capture_output=True, text=True)
@@ -723,8 +826,7 @@ def test_on_main_a_rung_up_on_waste_alone_fails_on_the_screen(tmp_path, monkeypa
 
 
 def _run(seed, waste, story=(), stall=None, errors=0):
-    return dict(_result('badges_6', waste=waste, errors=errors, stall=stall, story=story), seed=seed, frames=108000,
-                pipeline={'decisions': 4, 'agreed': 3, 'frames': 100, 'frames_agreed': 90})
+    return dict(_result('badges_6', waste=waste, errors=errors, stall=stall, story=story), seed=seed, frames=108000)
 
 
 def test_a_rung_on_three_seeds_keeps_the_mean_and_counts_its_stalls():
@@ -734,7 +836,6 @@ def test_a_rung_on_three_seeds_keeps_the_mean_and_counts_its_stalls():
         'seeds': [7, 8, 9], 'frames': 324000, 'errors': 0.33, 'stalls': 1, 'waste': 11.33, 'milestones': 2,
         'story': ['fog', 'storm', 'mineral']}
     assert result['stall']['reason'] == 'quiet' and [run['seed'] for run in result['runs']] == [7, 8, 9]
-    assert result['pipeline'] == {'decisions': 12, 'agreed': 9, 'frames': 300, 'frames_agreed': 270}
     failed = stage_ladder.mean_result([_run(7, 10.0), {'ladder': 'gold', 'rung': 'badges_6', 'seed': 8,
                                                        'failed': 'exit 1'}, _run(9, 10.0)])
     assert failed == {'ladder': 'gold', 'rung': 'badges_6', 'seeds': [7, 8, 9], 'failed': 'seed 8: exit 1'}
@@ -797,6 +898,12 @@ def test_the_tracked_baseline_is_the_default_and_names_every_rung_once():
         assert set(rung) == {'stall', 'stalls', 'errors', 'waste', 'restock', 'milestones', 'story'}, name
         assert 0 <= rung['waste'] <= 100 and 0 <= rung['stalls'] <= len(stored['seeds']), name
         assert all(isinstance(key, str) for key in rung.get('story', [])), name
+
+
+@pytest.fixture(autouse=True)
+def no_wait_for_memory(monkeypatch):
+    """Keep a load gate from waiting on this machine's memory when the tests themselves run under a cap."""
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY', '')
 
 
 @pytest.mark.linux_host
@@ -914,6 +1021,69 @@ def test_a_load_gate_names_the_ram_disk_when_memory_is_low(tmp_path, monkeypatch
     assert named is (available < 4096)
 
 
+def fake_memory(tmp_path, monkeypatch, available):
+    """Put a free on PATH that reports the MB in available.txt, and a sleep that logs its call, takes no time and
+    raises them to 9000 on its third call. Gate variables from outside are cleared."""
+    bin_dir = tmp_path / 'bin'
+    bin_dir.mkdir()
+    figure, sleeps = tmp_path / 'available.txt', tmp_path / 'sleeps.log'
+    figure.write_text(f'{available}\n', encoding='utf-8')
+    (bin_dir / 'free').write_text(
+        f'#!/bin/sh\necho "Mem:           32009       28836         432        9576       12844        $(cat \'{figure}\')"\n',
+        encoding='utf-8')
+    (bin_dir / 'sleep').write_text(
+        f'#!/bin/sh\necho "$1" >> \'{sleeps}\'\n[ "$(wc -l < \'{sleeps}\')" -lt 3 ] || echo 9000 > \'{figure}\'\n',
+        encoding='utf-8')
+    for tool in bin_dir.iterdir():
+        tool.chmod(0o755)
+    monkeypatch.setenv('PATH', f"{bin_dir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv('POKESIM_LOAD_GATE', str(tmp_path))
+    monkeypatch.setenv('POKESIM_LOAD_GATE_SLICE', '')
+    for name in ('HEAVY', 'MEMORY', 'MEMORY_WAIT'):
+        monkeypatch.delenv(f'POKESIM_LOAD_GATE_{name}', raising=False)
+    return sleeps
+
+
+@pytest.mark.linux_host
+@pytest.mark.parametrize('mode', ['pytest', 'heavy'])
+@pytest.mark.parametrize('available', [5000, 7168])
+def test_a_load_gate_waits_for_as_much_memory_as_the_jobs_cap(tmp_path, monkeypatch, mode, available):
+    # A replay batch capped at 7G once had to be held back by hand while 5 GB was available.
+    sleeps = fake_memory(tmp_path, monkeypatch, available)
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY', '7168')
+    gate = str(stage_ladder.ROOT / 'tools' / 'load_gate.sh')
+    done = subprocess.run(['sh', gate, mode, 'echo', 'ran'], capture_output=True, text=True, timeout=30, check=True)
+    assert done.stdout == 'ran\n'
+    if available == 7168:
+        assert done.stderr == '' and not sleeps.exists()
+    else:
+        line, = done.stderr.splitlines()
+        assert 'waiting for memory' in line and '5000 MB' in line and '7168 MB' in line
+        assert len(sleeps.read_text(encoding='utf-8').splitlines()) == 3
+
+
+@pytest.mark.linux_host
+@pytest.mark.parametrize('mode', ['pytest', 'heavy'])
+def test_a_load_gate_gives_up_on_memory_at_its_time_limit(tmp_path, monkeypatch, mode):
+    fake_memory(tmp_path, monkeypatch, 5000)
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY', '7168')
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY_WAIT', '20')
+    gate = str(stage_ladder.ROOT / 'tools' / 'load_gate.sh')
+    done = subprocess.run(['sh', gate, mode, 'echo', 'ran'], capture_output=True, text=True, timeout=30, check=False)
+    assert done.returncode == 69 and done.stdout == ''
+    last = done.stderr.splitlines()[-1]
+    assert 'gave up' in last and '20 s' in last and '5000 MB' in last and '7168 MB' in last
+
+
+@pytest.mark.linux_host
+def test_a_load_gate_with_no_cap_does_not_wait_for_memory(tmp_path, monkeypatch):
+    sleeps = fake_memory(tmp_path, monkeypatch, 5000)
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY', '')
+    gate = str(stage_ladder.ROOT / 'tools' / 'load_gate.sh')
+    done = subprocess.run(['sh', gate, 'heavy', 'echo', 'ran'], capture_output=True, text=True, timeout=30, check=True)
+    assert done.stdout == 'ran\n' and done.stderr == '' and not sleeps.exists()
+
+
 def slices_installed():
     """Whether a systemd user manager runs here with the PokeSim tests slice installed."""
     try:
@@ -936,6 +1106,19 @@ def ended(pid, seconds):
             return True
         time.sleep(0.1)
     return False
+
+
+# Not linux_host, which may not skip: a scope needs a systemd user manager, and CI has none.
+@pytest.mark.skipif(not slices_installed(), reason='needs a systemd user manager with the PokeSim slices installed')
+def test_a_load_gate_reads_the_cap_of_the_unit_it_runs_in(tmp_path, monkeypatch):
+    fake_memory(tmp_path, monkeypatch, 5000)
+    monkeypatch.setenv('POKESIM_LOAD_GATE_MEMORY_WAIT', '0')
+    gate = ['sh', str(stage_ladder.ROOT / 'tools' / 'load_gate.sh'), 'pytest', 'echo', 'ran']
+    for cap, code in (('7G', 69), ('4G', 0)):
+        scope = ['systemd-run', '--user', '--scope', '--quiet', '--collect', f'--property=MemoryMax={cap}']
+        done = subprocess.run([*scope, *gate], capture_output=True, text=True, timeout=30, check=False)
+        assert done.returncode == code, done.stderr
+        assert ('7168 MB' in done.stderr) is (code == 69)
 
 
 # Not linux_host, which may not skip: the scope needs a systemd user manager with the slices, and CI has none.

@@ -1,5 +1,4 @@
 """The boss check: heal before a boss when a Pokémon is under half HP or strong PP (planning/boss.py)."""
-import os
 from dataclasses import replace
 from types import SimpleNamespace
 
@@ -8,6 +7,7 @@ import pytest
 from pokesim.planning import boss
 from pokesim.policies import ledger as gen1_ledger
 from pokesim.ram import PartyMon
+from tests.game_data import gen2_game
 
 FLAMETHROWER, STRENGTH, CUT, SWIFT = 53, 70, 15, 129
 MOVES = (FLAMETHROWER, STRENGTH, CUT, SWIFT)
@@ -29,11 +29,7 @@ STATES = {
 
 @pytest.fixture(scope='module')
 def gen2():
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    from pokesim.gen2.data import GameData
-    return GameData.load(directory, 'gold')
+    return gen2_game('gold')
 
 
 def gen1_mon(hp, pp):
@@ -94,6 +90,52 @@ def test_an_approach_takes_at_most_its_trips_then_goes_in():
     assert gate.decide('red', fighters(hp=60), lambda: True) == boss.UNREADY
     # A new boss is a new approach.
     assert gate.decide('lance', fighters(hp=60), lambda: True) == boss.HEAL
+
+
+def test_a_side_goal_on_the_way_does_not_start_the_trips_over():
+    gate, hurt = boss.Gate(), fighters(hp=60)
+    for _ in range(boss.TRIPS):
+        assert gate.decide('red', hurt, lambda: True) == boss.HEAL
+        assert gate.decide('red', fighters(), lambda: True) == boss.READY
+        assert gate.decide(None, fighters(), lambda: True) == boss.READY
+    assert gate.decide('red', hurt, lambda: pytest.fail('searched')) == boss.UNREADY
+    assert gate.note()
+    # The hurt team catches something, then takes the same leg up again, and the journal has its row.
+    assert gate.decide(None, hurt, lambda: True) == boss.READY
+    assert gate.decide('red', hurt, lambda: pytest.fail('searched')) == boss.UNREADY
+    assert not gate.note()
+    # A nurse visited for another reason starts it over, and so does another boss after a side goal.
+    assert gate.decide(None, fighters(), lambda: True) == boss.READY
+    assert gate.decide('red', hurt, lambda: True) == boss.HEAL
+    assert gate.decide(None, hurt, lambda: True) == boss.READY
+    assert gate.decide('lance', hurt, lambda: True) == boss.HEAL
+    assert gate.trips == 1
+
+
+@pytest.mark.parametrize('game', ('gold', 'silver', 'crystal'))
+def test_gen2_gives_every_boss_its_own_trips(game, monkeypatch):
+    from pokesim.gen2.readiness import BOSS_TABLE
+    data = gen2_game(game)
+    mid = data.map_ids['SILVER_CAVE_POKECENTER_1F']
+    nurse = next(obj for obj in data.maps[mid]['objects'] if obj['sprite'] == 'SPRITE_NURSE')
+    policy = gen2_policy(data, monkeypatch, (mid, nurse))
+    hurt, whole = gen2_snapshot(data, 60), gen2_snapshot(data, 180)
+    keys = sorted(BOSS_TABLE.goals)
+    assert len(keys) > 8
+    for key in keys:
+        policy.goal = SimpleNamespace(key=key, label=f'Challenge {key}')
+        for _ in range(boss.TRIPS):
+            assert healing(policy, hurt) is not None, key
+            assert healing(policy, whole) is None, key
+        assert healing(policy, hurt) is None, key
+        policy.goal = SimpleNamespace(key='catch', label='Catch something')
+        healing(policy, replace_hp(hurt, 100))
+        policy.goal = SimpleNamespace(key=key, label=f'Challenge {key}')
+        assert healing(policy, hurt) is None, key
+
+
+def replace_hp(snapshot, hp):
+    return SimpleNamespace(**vars(snapshot) | {'party': (gen2_mon(hp, (15, 15, 30, 20)),)})
 
 
 def trip(gate, key, cave, center):
@@ -187,6 +229,36 @@ def test_gen1_writes_the_unready_journal_row_when_no_nurse_is_in_reach():
     rows = [row for row in policy.collection.activity_events if row['title'].startswith('Went in unready')]
     assert len(rows) == 1 and rows[0]['title'] == 'Went in unready: Challenge Sabrina'
     assert 'SPARKY' in rows[0]['body']
+
+
+def unready_row(rows):
+    """The one unready row's priority, and whether the feed takes it."""
+    row, = [row for row in rows if row['title'].startswith('Went in unready')]
+    return row['priority'], row.get('notable', True)
+
+
+@pytest.mark.parametrize('wins, room, row', (
+    (3, 'LANCES_ROOM', (1, False)), (0, 'LANCES_ROOM', (2, True)), (3, 'INDIGO_PLATEAU_LOBBY', (2, True))))
+def test_gen1_unready_is_a_low_row_only_between_rooms_of_a_league_rematch(wins, room, row):
+    from pokesim.policies.progression import MAPS
+    from pokesim.policies.strategic import StrategicPolicy
+    from test_events import snap
+    policy = StrategicPolicy(7)
+    s = snap(party=(gen1_mon(60, MAX_PP),), map=MAPS[room], hall_of_fame_count=wins)
+    goal = SimpleNamespace(key='league_lance', title='Challenge Lance')
+    assert policy._boss_check(s, goal, in_league=room == 'LANCES_ROOM') == boss.UNREADY
+    assert unready_row(policy.collection.activity_events) == row
+
+
+@pytest.mark.parametrize('key, wins, room, row', (
+    ('funds_lance', 3, 'LANCES_ROOM', (1, False)), ('league_lance', 0, 'LANCES_ROOM', (2, True)),
+    ('funds_will', 3, 'INDIGO_PLATEAU_POKECENTER_1F', (2, True)), ('red', 3, 'SILVER_CAVE_ROOM_3', (2, True))))
+def test_gen2_unready_is_a_low_row_only_between_rooms_of_a_league_rematch(gen2, monkeypatch, key, wins, room, row):
+    from pokesim.gen2.collection import pin_events
+    policy = gen2_policy(gen2, monkeypatch, None)
+    policy.goal = SimpleNamespace(key=key, label='Challenge Lance')
+    assert policy.boss_ready(league_snapshot(gen2, (gen2_mon(60, MAX_PP),), room=room, wins=wins), False) == boss.UNREADY
+    assert unready_row(pin_events(policy)) == row
 
 
 def test_gen1_latches_the_heal_when_a_nurse_is_in_reach():
@@ -410,9 +482,9 @@ def league_policy(gen2, key='league_will'):
     return policy
 
 
-def league_snapshot(gen2, party, items=(), money=0, room='WILLS_ROOM'):
+def league_snapshot(gen2, party, items=(), money=0, room='WILLS_ROOM', wins=0):
     return SimpleNamespace(map=gen2.map_ids[room], x=5, y=5, frame=0, badges=255, party=party, items=tuple(items),
-                           pockets={'items': tuple(items), 'balls': ()}, money=money, hall_of_fame_count=0,
+                           pockets={'items': tuple(items), 'balls': ()}, money=money, hall_of_fame_count=wins,
                            can_catch=False, in_battle=0, owned=(), stored=(), event=lambda name: True)
 
 

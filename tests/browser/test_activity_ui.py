@@ -32,13 +32,14 @@ def test_activity_pages_search_sort_and_navigation(page, game, width):
     page.get_by_role('navigation', name='Stats pages').get_by_role('link', name='Pokémon', exact=True).click()
     expect(page.locator('#ledger-rows tr')).to_have_count(151)
     expect(page.locator('#ledger-coverage')).to_contain_text('Earlier activity is not estimated')
-    # A screen reader speaks the same order the button shows, never the opposite one.
-    order = page.locator('#ledger-order')
-    expect(order).to_have_accessible_name('Ascending')
-    order.click()
-    expect(order).to_have_accessible_name('Descending')
-    order.click()
-    expect(order).to_have_accessible_name('Ascending')
+    # The pressed order key is the order shown, and a screen reader hears it pressed.
+    order = page.get_by_role('group', name='Order')
+    pressed = order.locator('[aria-pressed="true"]')
+    expect(pressed).to_have_text('Ascending')
+    order.get_by_role('button', name='Descending', exact=True).click()
+    expect(pressed).to_have_text('Descending')
+    order.get_by_role('button', name='Ascending', exact=True).click()
+    expect(pressed).to_have_text('Ascending')
     page.locator('#ledger-sort').select_option('wild')
     expect(page.locator('#ledger-rows tr').first).to_have_attribute('data-id', '25')
     page.locator('#ledger-sort').select_option('traded_in')
@@ -62,7 +63,6 @@ def test_activity_pages_search_sort_and_navigation(page, game, width):
     expect(page.locator('#ledger-rows')).to_contain_text('No matching records')
     page.locator('#ledger-search').fill('')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.screenshot(path=f'/tmp/pokesim-pokemon-ledger-{width}.png')
     page.get_by_role('navigation', name='Stats pages').get_by_role('link', name='Items', exact=True).click()
     page.locator('#ledger-search').fill('#4')
     expect(page.locator('#ledger-rows tr')).to_have_count(1)
@@ -75,7 +75,6 @@ def test_activity_pages_search_sort_and_navigation(page, game, width):
     page.locator('#ledger-sort').select_option('bought')
     expect(page.locator('#ledger-rows tr').first).to_have_attribute('data-id', '4')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.screenshot(path=f'/tmp/pokesim-item-ledger-{width}.png')
     main.get_by_role('link', name='Journal', exact=True).click()
     expect(page.locator('#events')).to_be_visible()
 
@@ -146,7 +145,6 @@ def test_gen2_counts_say_since_when_and_why_a_cell_is_blank(page, game, width):
     expect(used).to_have_text('Not counted')
     expect(used).to_have_attribute('title', 'Reusable items are not used up, so uses are not counted.')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
-    page.screenshot(path=f'/tmp/pokesim-gen2-item-ledger-{width}.png')
 
 
 def test_gen2_adventure_that_has_not_run_since_tracking_began(page, game):

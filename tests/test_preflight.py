@@ -6,7 +6,8 @@ import sys
 
 import pytest
 
-from tools import preflight
+from pokesim.scenarios import HANDOFF_SECONDS
+from tools import preflight, stage_ladder
 
 pytestmark = pytest.mark.linux_host
 
@@ -22,12 +23,12 @@ JUNIT = """<?xml version="1.0" encoding="utf-8"?>
 SLOW_JUNIT = """<?xml version="1.0" encoding="utf-8"?>
 <testsuites><testsuite name="pytest">
 <testcase classname="tests.test_fair_dvs" name="test_draws_are_fair"/>
-<testcase classname="tests.test_shadow_equivalence" name="test_the_goal_is_the_same[silver]"/>
+<testcase classname="tests.test_gen2_park" name="test_a_stall_the_collection_cannot_park_reloads_as_before[story]"/>
 <testcase classname="tests.test_nightly_soak" name="test_the_soak_plays"><skipped message="no fixtures"/></testcase>
 </testsuite></testsuites>
 """
 SLOW_OUTCOMES = {'tests.test_fair_dvs::test_draws_are_fair': 'passed',
-                 'tests.test_shadow_equivalence::test_the_goal_is_the_same[silver]': 'passed',
+                 'tests.test_gen2_park::test_a_stall_the_collection_cannot_park_reloads_as_before[story]': 'passed',
                  'tests.test_nightly_soak::test_the_soak_plays': 'skipped'}
 SLOW = {'exit': 0, 'tests': {'tests.test_fair_dvs::test_draws_are_fair': 'passed'}}
 
@@ -156,15 +157,26 @@ def test_prepared_gen2_data_always_goes_through_its_helper(tmp_path, monkeypatch
     assert calls == [[preflight.sys.executable, str(tmp_path / 'tools' / 'prepare_gen2_test_data.py'), str(prepared)]]
 
 
-def test_the_replay_run_stalls_out_after_the_default_and_before_its_timeout(tmp_path, monkeypatch):
-    # One fixture plays every replay before any test ends, for longer than the run's 15 minute stall default.
+def test_the_replay_run_stalls_out_after_a_hung_replays_limit_and_before_its_timeout(tmp_path, monkeypatch):
+    # The replay pool names a replay that hangs for 20 minutes, which the run's 15 minute stall default would cut off.
     calls = []
     monkeypatch.setattr(preflight.subprocess, 'run', lambda command, **_: calls.append(command) or
                         subprocess.CompletedProcess(command, 0))
     assert preflight.run_replays({}, tmp_path / 'junit.xml') == 0
     command, = calls
     stall = float(command[command.index('--stall-minutes') + 1])
-    assert 15 < stall < float(command[1].removesuffix('m'))
+    assert 2 * HANDOFF_SECONDS / 60 < stall < float(command[1].removesuffix('m'))
+
+
+def test_the_ladder_gate_and_the_replays_wait_for_the_memory_they_need(tmp_path, monkeypatch):
+    waits = []
+    monkeypatch.setattr(preflight.subprocess, 'run', lambda command, env, **_: waits.append(
+        env.get('POKESIM_LOAD_GATE_MEMORY')) or subprocess.CompletedProcess(command, 0))
+    for env in ({}, {'POKESIM_LOAD_GATE_MEMORY': ''}):
+        preflight.run_gate(tmp_path, env)
+        preflight.run_replays(env, tmp_path / 'junit.xml')
+        preflight.run_slow(tmp_path, env, tmp_path / 'junit.xml')
+    assert waits == ['2000', '4000', None, '', '', '']
 
 
 @pytest.fixture
@@ -179,6 +191,7 @@ def fake_run(tmp_path, monkeypatch):
     monkeypatch.setattr(preflight, 'head', lambda: 'a' * 40)
     monkeypatch.setattr(preflight, 'pushed', lambda sha: True)
     monkeypatch.setattr(preflight, 'environment', lambda roms: {})
+    monkeypatch.setattr(stage_ladder, 'baseline_age', lambda path: 0)
     monkeypatch.setattr(preflight, 'post', lambda sha, state, description: posted.append((state, description)))
 
     def start(gate=0, junit=JUNIT, slow=SLOW_JUNIT, *flags):
@@ -211,9 +224,10 @@ def test_a_passing_run_posts_pending_then_success(fake_run):
 
 def test_a_failed_slow_test_fails_the_run_and_is_in_the_report(fake_run):
     junit = JUNIT.replace('<error message="raised"/>', '').replace('<skipped message="no cartridge"/>', '')
-    slow = SLOW_JUNIT.replace('[silver]"/>', '[silver]"><failure message="ceiling"/></testcase>')
+    slow = SLOW_JUNIT.replace('[story]"/>', '[story]"><failure message="ceiling"/></testcase>')
     code, posted, report = fake_run(0, junit, slow)
-    problem = '1 slow tests failed: tests.test_shadow_equivalence::test_the_goal_is_the_same[silver]'
+    problem = ('1 slow tests failed: '
+               'tests.test_gen2_park::test_a_stall_the_collection_cannot_park_reloads_as_before[story]')
     assert code == 1 and posted[-1] == ('failure', problem) and report['problems'] == [problem]
     assert not report['passed'] and report['slow']['tests'][problem.split(': ')[1]] == 'failed'
 
@@ -238,6 +252,17 @@ def test_an_index_row_that_expects_stuck_is_a_known_failure(fake_run, monkeypatc
     assert code == 0 and report['known_failures'] == ['gold-b', 'red-a', 'silver-c']
     out = capsys.readouterr().out
     assert 'red-a now passes, so set its row in scenarios/index.toml to expect passes' in out
+
+
+@pytest.mark.parametrize('age, due', [(None, False), (7, False), (8, True), (10, True)])
+def test_a_run_says_the_gate_baseline_is_due_from_the_eighth_commit_on(fake_run, monkeypatch, capsys, age, due):
+    # The gate stops past 10 commits, so the line comes while a fresh baseline can still go with the next bundle.
+    monkeypatch.setattr(stage_ladder, 'baseline_age', lambda path: age)
+    code, _, report = fake_run()
+    line = f'the gate baseline is {age} play code commits behind main and the gate stops past 10'
+    assert (line in capsys.readouterr().out) is due
+    # The line is a reminder and never a problem.
+    assert not any('baseline' in problem for problem in report['problems'])
 
 
 def test_a_failing_run_posts_failure_with_the_first_problem(fake_run):
@@ -275,6 +300,7 @@ def merging(tmp_path, monkeypatch):
     monkeypatch.setenv('DATA_DIR', str(data))
     monkeypatch.setattr(preflight, 'pull_request', lambda number: {
         'headRefOid': HEAD, 'title': 'Fix a thing', 'body': 'What it does.\n\nNo baseline moved.'})
+    monkeypatch.setattr(preflight, 'web_only', lambda number, sha: merge.web_only)
     calls = []
     gate_exit = []
     monkeypatch.setattr(preflight.subprocess, 'run', lambda command, **_: calls.append(command) or
@@ -287,6 +313,7 @@ def merging(tmp_path, monkeypatch):
             (data / 'preflight' / f'{HEAD}.json').write_text(json.dumps(report), encoding='utf-8')
         return preflight.main(['merge', '885', *flags])
     merge.calls = calls
+    merge.web_only = False
     return merge
 
 
@@ -321,3 +348,49 @@ def test_the_merge_refuses_a_head_without_a_passing_slow_result(merging, report,
     with pytest.raises(SystemExit, match=re.escape(refusal)):
         merging(report)
     assert merging.calls == []
+
+
+def test_a_change_of_only_pages_merges_on_the_ci_gate_alone(merging):
+    merging.web_only = True
+    with pytest.raises(SystemExit, match='the CI gate on bbbbbbb did not pass'):
+        merging(None, gate=1)
+    assert merging.calls == [GATE]
+    assert merging(None) == 0
+
+
+def test_only_the_rule_of_the_commit_a_pull_request_starts_from_calls_it_web_only(tmp_path, monkeypatch):
+    def git(*args):
+        return subprocess.run(['git', '-c', 'user.name=t', '-c', 'user.email=t@example.test', *args], cwd=repo,
+                              check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(branch, start, files):
+        git('checkout', '-q', '-B', branch, start)
+        for name, text in files.items():
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            (repo / name).write_text(text, encoding='utf-8')
+        git('add', '-A')
+        git('commit', '-q', '-m', branch)
+        return git('rev-parse', 'HEAD')
+
+    repo = tmp_path / 'repo'
+    repo.mkdir()
+    git('init', '-q', '-b', 'start')
+    git('commit', '-q', '--allow-empty', '-m', 'start')
+    git('remote', 'add', 'origin', str(repo))
+    rule = (preflight.ROOT / 'tools' / 'web_only.py').read_text(encoding='utf-8')
+    page = {'pokesim/web/static/app.js': 'new'}
+    before = git('rev-parse', 'HEAD')
+    base = commit('base', before, {'tools/web_only.py': rule})
+    heads = {
+        1: commit('pages', base, page),
+        2: commit('code', base, {**page, 'pokesim/app/web.py': 'new'}),
+        3: commit('loosened', base, {**page, 'tools/web_only.py': 'raise SystemExit(0)\n'}),
+        4: commit('older', before, page),
+    }
+    # Main moved on after the pull requests started, which is no change of theirs.
+    commit('main', base, {'pokesim/app/web.py': 'moved'})
+    for number, sha in heads.items():
+        git('update-ref', f'refs/pull/{number}/head', sha)
+    monkeypatch.setattr(preflight, 'ROOT', repo)
+    assert {number: preflight.web_only(number, sha) for number, sha in heads.items()} == {
+        1: True, 2: False, 3: False, 4: False}

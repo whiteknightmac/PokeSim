@@ -18,8 +18,8 @@ CLAIM = 'gen2-gs-ball-distribution-v1'
 
 def activate(emu):
     if (emu.data.game != 'crystal' or not getattr(config, 'CELEBI_EVENT', False)
-            or emu.store.get(CLAIM) or emu.paused or emu.manual_mode or emu.preparation
-            or emu.store.get('trade_hold') or emu.policy.collection.get('tower')):
+            or emu.store.read(CLAIM) or emu.paused or emu.manual_mode or emu.preparation
+            or emu.store.read('trade_hold') or emu.policy.collection.get('tower')):
         return None
     before = read_snapshot(emu.pb.memory, emu.data, emu.frame)
     mem = Memory(emu.pb.memory, emu.data)
@@ -86,7 +86,8 @@ def journey(policy, snapshot, Goal, returned=frozenset()):
                 return None
             goal = policy.storage_goal(snapshot)
             return replace(goal, key='collection_box', label='Make room for Celebi')
-        return Goal('legend_celebi', 'Bring the GS Ball to the Ilex Forest shrine', 'ILEX_FOREST', 8, 23, 'up')
+        return Goal('legend_celebi', 'Bring the GS Ball to the Ilex Forest shrine', 'ILEX_FOREST', 8, 23, 'up',
+                    species=251)
     if snapshot.event('EVENT_CAN_GIVE_GS_BALL_TO_KURT'):
         if snapshot.event('EVENT_GAVE_GS_BALL_TO_KURT') and mem.byte('wDailyFlags1') & 1:
             return None

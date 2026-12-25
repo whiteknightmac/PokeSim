@@ -20,10 +20,10 @@ commit, create a draft release and start the publishing workflow:
 
 ```sh
 GH_TOKEN=$(gh auth token) python tools/release.py check-gates --repo afk-sapien/PokeSim --sha "$(git rev-parse origin/main)" --rerun
-git tag v0.7.15 origin/main
-git push origin v0.7.15
-gh release create v0.7.15 --verify-tag --draft --title "PokeSim 0.7.15" --notes-file docs/release-notes.md
-gh workflow run release.yml --ref main -f tag=v0.7.15
+git tag v0.7.17 origin/main
+git push origin v0.7.17
+gh release create v0.7.17 --verify-tag --draft --title "PokeSim 0.7.17" --notes-file docs/release-notes.md
+gh workflow run release.yml --ref main -f tag=v0.7.17
 ```
 
 Use the actual next version when following these examples. A tag push alone does
@@ -41,7 +41,7 @@ there and adds one for each user-visible pull request merged since the last tag 
 
 ```sh
 gh pr list --state merged --base main --limit 300 --json number,title,body,mergedAt \
-  --search "merged:>$(git log -1 --format=%cI v0.7.15)"
+  --search "merged:>$(git log -1 --format=%cI v0.7.17)"
 ```
 
 An entry says what changed for a player, a host or a contributor, and why, in the voice of
@@ -56,16 +56,26 @@ workflows run the full matrix on every push to `main`, every night and when star
 A tag push runs neither, since the tag names a `main` commit whose push runs already passed.
 A pull request or a feature branch push runs Linux x86 and Python 3.12 only. So a platform
 failure shows on the `main` commit that caused it, well before a tag, and a red full run on
-`main` is fixed before the next release. The `gate` job runs `tools/release.py check-gates`,
+`main` is fixed before the next release.
+
+A pull request or a push to `main` that changes only `pokesim/web/static`, Markdown and
+pictures in docs, the browser tests or the Node tests, with at least one page among them, runs lint, the web checks, the
+browser tests and the container build, and skips every other job. `tools/web_only.py` from the
+parent commit decides that. The gate takes such a `main` commit only when the commit before it
+passes too, back to one with a full run. A release changes `pyproject.toml`, so it always has
+a full run of its own.
+
+The `gate` job runs `tools/release.py check-gates`,
 the same gate the merge, the tag step above and the deploy run, and requires push runs on
 `main` of both workflows for the exact release commit in which every job succeeded, every
-required job is present by its exact name, and none was skipped or cancelled. Required jobs are the whole CI workflow (lint, the
-dependency audit, tests on Python 3.11, 3.12 and 3.14, the four browser shards, and both
+required job is present by its exact name, and none was skipped or cancelled. Required jobs are the whole CI workflow (the
+comparison with the parent commit, lint, the web checks, the dependency audit, tests on Python 3.11, 3.12 and 3.14, the four browser shards, and both
 container jobs) and the whole Python install workflow (the native test shards on Linux x86
 and ARM, macOS Intel and ARM and all four Windows shards, the fresh installs on the same
 platforms, and the acceleration job). The job list in `tools/release.py` is
 compared with the workflow files by `tests/test_release_gates.py`, so adding, renaming or
-removing a job in a workflow fails the tests until the gate agrees. The gate waits for runs
+removing a job in a workflow fails the tests until the gate agrees. The gate reads the list
+from the commit it judges, so a rollback to a commit from before a job was added passes. It waits for runs
 that are still in progress, up to 35 minutes, and for a missing run. It stops at once on a
 job that ran and failed, printing its failed step, its URL and the first `FAILED` line of
 its log; on a commit that is not on `main`; and on a job that got no runner, a job cancelled
@@ -73,6 +83,8 @@ or failed with no runner name and no steps, as GitHub does when a hosted pool is
 capacity. With `--rerun`, as the tag step and the merge pass it, the gate reruns such a job
 once, after leaving `Rerun failed main` 120 seconds to do it on `main`, and stops only when
 it is still there after that rerun. The publishing workflow only reads, so it never reruns.
+Only an [ordinary deploy](operations.md) passes without a macOS or Windows job that got no runner
+or is still going.
 The gate passes on the newest push run on `main` of the exact commit in which every required
 job succeeded. The tag must still be pushed before the workflow starts, because the workflow
 checks out the tag. The script comes from the commit that dispatched the workflow, not from
@@ -95,7 +107,7 @@ exposes draft releases to identities with push access. All other jobs retain rea
 To rehearse the whole workflow without publishing, start it with the dry run input:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.7.15 -f dry_run=true
+gh workflow run release.yml --ref main -f tag=v0.7.17 -f dry_run=true
 ```
 
 A dry run validates the tag, runs the gate, and runs the full build and image checks. The
@@ -117,12 +129,6 @@ downloads to the release and verifies every uploaded checksum. Versions containi
 `latest` to the newest stable release and `<major>.<minor>`, such as `0.5`, to the newest
 stable release of its line. A fix to an older line moves only that line, and release
 candidates move neither. Each moved tag is pulled anonymously and checked against the tested image.
-
-After each publication, move `main` to the next development version, such as
-`python tools/release.py version 0.7.0.dev0`. A development version moves only
-`pyproject.toml`, `pokesim/__init__.py`, the lockfile and the Dockerfile, so builds from
-`main` report it. The installers, Compose files and docs keep naming the published
-release, and the pin check requires them to agree on it.
 
 ## Emulator dependencies are GitHub release wheels
 
@@ -235,7 +241,7 @@ A fresh build is not byte-identical, so a rerun after the image was pushed must
 publish the earlier run's tested images:
 
 ```sh
-gh workflow run release.yml --ref main -f tag=v0.7.15 -f images_from_run=<run id>
+gh workflow run release.yml --ref main -f tag=v0.7.17 -f images_from_run=<run id>
 ```
 
 The publish job checks that those images were built from the tag's revision. Its

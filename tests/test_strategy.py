@@ -1,6 +1,8 @@
 from dataclasses import replace
 import json
 
+import pytest
+
 from pokesim.benchmark import Metrics, aggregate
 from pokesim.runtime.policy import PolicyContext
 from pokesim.policies.battle import (Decision, choose_battle, damage, effectiveness, healing_item,
@@ -9,7 +11,7 @@ from pokesim.policies.navigation import Navigator
 from pokesim.planning.losses import Losses
 from pokesim.policies.progression import Goal, boss_training, milestones, story_goal
 from pokesim.policies.strategic import StrategicPolicy
-from pokesim.ram import PartyMon, read_snapshot, W_PARTY_MONS, W_PARTY_COUNT, W_EVENT_FLAGS
+from pokesim.ram import PartyMon, read_snapshot, W_PARTY_MONS, W_PARTY_COUNT, W_PARTY_SPECIES, W_EVENT_FLAGS
 from pokesim.screen import Screen, W_CURRENT_MENU_ITEM, W_TOP_MENU_X, W_TOP_MENU_Y, W_TILEMAP
 from pokesim.strategy_data import EVENTS, ITEMS, MAPS, MOVES, SPECIES, WORLD
 from test_events import snap
@@ -163,6 +165,49 @@ def test_failed_movement_expires_and_movement_is_not_a_wall():
     assert nav.attempt is None and not nav.blocked
 
 
+def landed_twice(after):
+    """A dead press on a teleport pad, a second press after which a trainer holds the player at ``after``,
+    and a dead press at the next landing."""
+    nav = Navigator()
+    pad = (MAPS['SILPH_CO_5F'], 9, 15)
+    nav.issued(pad, 'down', 0)
+    nav.observe(pad, 20)
+    nav.issued(pad, 'down', 20)
+    nav.observe(after, 40, interrupted=True)
+    nav.issued(pad, 'down', 9000)
+    nav.observe(pad, 9020)
+    return nav, (pad, 'down')
+
+
+def test_a_step_a_trainer_interrupts_still_shows_the_way_is_open():
+    nav, step = landed_twice((MAPS['SILPH_CO_5F'], 9, 16))
+    assert step not in nav.blocked
+    assert nav.failures[step] == 1
+    # The step taken while held teaches no edge.
+    assert not nav.edges
+
+
+def test_an_interrupted_step_opens_a_block_it_walked_through():
+    nav = Navigator()
+    pad, step = (MAPS['SILPH_CO_5F'], 9, 15), ((MAPS['SILPH_CO_5F'], 9, 15), 'down')
+    nav.blocked[step], nav.failures[step] = 600, 2
+    nav.issued(pad, 'down', 20)
+    nav.observe((MAPS['SILPH_CO_5F'], 9, 16), 40, interrupted=True)
+    assert step not in nav.blocked and step not in nav.failures
+
+
+@pytest.mark.parametrize('after', [
+    pytest.param((MAPS['SILPH_CO_5F'], 9, 15), id='not moved'),
+    pytest.param((MAPS['SILPH_CO_5F'], 8, 15), id='moved another way'),
+    pytest.param((MAPS['SILPH_CO_5F'], 9, 17), id='two tiles by a script'),
+    pytest.param((MAPS['SILPH_CO_9F'], 9, 16), id='another map'),
+])
+def test_an_interrupted_step_that_did_not_go_its_way_keeps_the_count(after):
+    nav, step = landed_twice(after)
+    assert nav.failures[step] == 2
+    assert nav.blocked[step] == 9620
+
+
 def test_route_from_bedroom_through_doors_to_oak_and_mart():
     nav = Navigator()
     home = (MAPS['REDS_HOUSE_2F'], 3, 6)
@@ -254,7 +299,7 @@ def test_snapshot_reads_moves_stats_and_flags():
     mem = bytearray(65536)
     mem[W_PARTY_COUNT] = 1
     b = W_PARTY_MONS
-    mem[b] = 0x99
+    mem[b] = mem[W_PARTY_SPECIES] = 0x99
     mem[b + 4] = 8
     mem[b + 5:b + 7] = bytes((22, 3))
     mem[b + 8:b + 12] = bytes((33, 22, 45, 0))

@@ -4,7 +4,7 @@ from ..trade.preferences import TWIN, answers, apply, stamped, tagged
 from .teams import key as team_key
 from ..planning.ledger import FIELD_MOVES
 from ..runtime.policy import Action, PolicyContext, stack_pointer
-from .menus import ChangeBox, Give, Release, Storage, Take
+from .menus import ChangeBox, Give, Release, Remedy, Storage, Take, asks_to_give_up, drop_menu, gives_up
 from pokecore.gen2.ram import Memory, read_snapshot
 from pokecore.shortcuts import current_screen
 from pokecore.shortcuts.machine import BACKABLE
@@ -145,6 +145,9 @@ class Preparation:
         self.center = None
         self.claimed = False
         self.released = None
+        # The spares the plan kept while their release was open (ledger.member). Named by who they are, since a
+        # release moves every later row of its box.
+        self.refused = []
         self.reviving = False
         # Where the preparation last made progress, and the frame it got there.
         self.still = None
@@ -153,7 +156,10 @@ class Preparation:
         if not self.claimed:
             # Preparation owns the screen and the party until it hands the adventure back. A
             # policy menu left half finished here would resume later with stale party slots.
-            self.emu.policy.menu = None
+            # A release or an in-game trade backs out here first, since the talk presses below could answer YES.
+            policy = self.emu.policy
+            drop_menu(policy)
+            self.menu, policy.menu = policy.menu, None
             self.claimed = True
         try:
             return self.advance(snapshot)
@@ -162,24 +168,32 @@ class Preparation:
             # preparation never leaves the run paused with nothing to resume it.
             self.state.update(phase='failed', error=str(error) or 'No safe PC storage operation is available')
             self.emu.store.set(KEY, self.state)
-            self.emu.preparation = None
-            self.menu = None
+            self.hand_back()
             self.emu.policy.on_restore()
             return Action(None, 0, 1)
+
+    def hand_back(self):
+        """End the preparation. The policy takes over a release that is still open and backs it out."""
+        menu, self.menu = self.menu, None
+        if gives_up(menu):
+            self.emu.policy.menu = menu
+            drop_menu(self.emu.policy)
+        self.emu.preparation = None
 
     def make_room(self, snapshot):
         """A menu that opens a box with a free slot, or releases one safe spare when every box is full."""
         box = next((i for i, count in enumerate(snapshot.box_counts) if count < 20), None)
         if box is not None:
             return ChangeBox(box)
+        from .ledger import member
         from .release import may_release
-        spare = self.emu.policy.trade_spare(snapshot, self.state.get('protect', ()), self.state.get('wished', ()))
+        spare = self.emu.policy.trade_spare(snapshot, self.state.get('protect', ()), self.state.get('wished', ()), self.refused)
         if spare is None or not may_release(self.emu.policy, snapshot, spare.box, spare.position):
             raise ValueError(FULL)
         if spare.box != snapshot.active_box:
             return ChangeBox(spare.box)
         self.released = spare
-        return Release(spare.box, spare.position, [spare.species, spare.trainer_id, list(spare.dvs)])
+        return Release(spare.box, spare.position, member(spare))
 
     def announce(self, snapshot):
         """Log the spare the PC let go once it has left its box."""
@@ -238,11 +252,11 @@ class Preparation:
         return action
 
     def heal(self, snapshot, mem):
-        """Walk to the nurse and talk to her until the party is healed."""
+        """Walk to the nurse and talk to her until the party is healed, or None when no nurse is offered."""
         policy, data = self.emu.policy, self.emu.data
         goal, _ = policy.heal.offer(policy, snapshot)
         if goal is None:
-            raise ValueError('The party needs a Pokémon Center before link preparation')
+            return None
         surf = any(57 in member.moves for member in snapshot.party) and bool(snapshot.badges & 8)
         path = policy.nav.toward(snapshot, data.map_ids[goal.map_name], [(goal.x, goal.y)], self.emu.pb.memory, surf=surf)
         policy.mode = 'Heal the party before the Cable Club exchange'
@@ -251,6 +265,14 @@ class Preparation:
         if path is None:
             return Action(None, 0, 24)
         return Action('up' if mem.byte('wPlayerDirection') & 12 != 4 else 'a', 8, 32)
+
+    def revive(self, snapshot, mem):
+        """The walk to the nurse for a party the next deposit would leave with nobody able to battle."""
+        self.reviving = True
+        action = self.heal(snapshot, mem)
+        if action is None:
+            raise ValueError('The party needs a Pokémon Center before link preparation')
+        return action
 
     def advance(self, snapshot):
         emu, state = self.emu, self.state
@@ -287,12 +309,29 @@ class Preparation:
             raise ValueError('Cable Club preparation stopped making progress')
         policy.nav.regions.observe(snapshot.map, policy.nav.collision(snapshot, emu.pb.memory))
         policy.nav.observe(snapshot)
+        if asks_to_give_up(self.menu, snapshot):
+            return Action('b', 8, 32)
         if self.menu:
+            if isinstance(self.menu, Release) and self.menu.giving_up(snapshot):
+                # The policy does not plan during a preparation, so the plan is asked here before every press
+                # that could let the spare go. No decision follows from it, so nothing it writes stays.
+                from .collection import undone
+                from .release import may_release
+                with undone(policy):
+                    policy.memory, policy.clock, policy.ballot = emu.pb.memory, emu.play_clock.frames, None
+                    policy.journey(snapshot, mem)
+                    allowed = may_release(policy, snapshot, self.menu.box, self.menu.position)
+                if not allowed:
+                    self.refused.append(self.menu.member)
+                    self.menu.back_out()
             button = self.menu.step(snapshot, mem)
             if button:
                 return Action(None, 0, 24) if button == 'wait' else Action(button, 8, 28)
             menu, self.menu = self.menu, None
             self.announce(snapshot)
+            if isinstance(menu, Remedy) and not menu.finished(snapshot):
+                # The game refused the cure, so the walk goes on instead of asking again.
+                policy.block(menu, snapshot.active_box)
             # A deposit ahead of a copy followed by its party slot moves that copy up one slot.
             if (isinstance(menu, Storage) and menu.operation == 'DEPOSIT' and len(snapshot.party) < menu.initial_count
                     and state.get('slot') is not None and menu.slot < state['slot']):
@@ -310,12 +349,19 @@ class Preparation:
         if '┌' in snapshot.tiles[12] or mem.byte('wScriptRunning'):
             return Action('a', 8, 32)
         if any(member.status for member in snapshot.party if not member.egg):
-            return self.heal(snapshot, mem)
+            # The heal check leaves out a status the bag cures (ledger.cured), so the cure comes first.
+            if policy.field_cure(snapshot):
+                self.menu, policy.menu = policy.menu, None
+                return Action(None, 0, 24)
+            # A status keeps nobody from the Cable Club, so with no nurse offered the walk goes on.
+            action = self.heal(snapshot, mem)
+            if action is not None:
+                return action
         if self.reviving:
             # Once a deposit was found to strand the party, the walk to the nurse continues away
             # from the PC until every fainted Pokémon is revived.
             if any(not member.hp for member in snapshot.party if not member.egg):
-                return self.heal(snapshot, mem)
+                return self.revive(snapshot, mem)
             # The nurse can be in another town, past ledges that never lead back to the old PC.
             self.reviving, self.center = False, None
         if state.get('session'):
@@ -390,8 +436,7 @@ class Preparation:
             if stranded(snapshot.party, incompatible):
                 # The game refuses to deposit the last Pokémon that can battle, and the PC would
                 # open and close forever. A nurse revives the fainted ones first.
-                self.reviving = True
-                return self.heal(snapshot, mem)
+                return self.revive(snapshot, mem)
             if snapshot.box_counts[snapshot.active_box] >= 20:
                 self.menu = self.make_room(snapshot)
             else:
@@ -407,8 +452,7 @@ class Preparation:
                 if not candidates:
                     raise ValueError('The party has no safe reserve to deposit for this exchange')
                 if all(stranded(snapshot.party, i) for i in candidates):
-                    self.reviving = True
-                    return self.heal(snapshot, mem)
+                    return self.revive(snapshot, mem)
                 candidates = [i for i in candidates if not stranded(snapshot.party, i)]
                 # An egg only hatches in the party, so it goes to the PC last, after any other egg if it was
                 # brought out to hatch. A sole Whirlpool holder goes before Surf, and Surf before Waterfall.

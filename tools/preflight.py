@@ -14,7 +14,8 @@ preflight/<commit>.json. Gold, Silver and Crystal need GEN2_DATA_DIR, or the scr
 
   uv run --locked --extra dev python tools/preflight.py merge <pull request> [--body TEXT]
 squash-merges the pull request's head only when that head's report passed with a passing slow set and its
-CI runs pass `tools/release.py check-gates --event pull_request --rerun`. The subject is the pull request's
+CI runs pass `tools/release.py check-gates --event pull_request --rerun`. A change of only pages, by the rule
+in tools/web_only.py that CI uses, needs no report. The subject is the pull request's
 title and number, and the body is its description unless --body replaces it.
 """
 import argparse
@@ -36,6 +37,9 @@ REPLAY = 'test_the_player_gets_going_again'
 GATE_TIMEOUT = '30m'
 REPLAY_MINUTES = 40
 SLOW_TIMEOUT = '20m'
+# Free memory in MB each part waits for in the load gate. Their peaks were 1,035 MB and 2,954 MB.
+GATE_MEMORY = '2000'
+REPLAY_MEMORY = '4000'
 CARTRIDGES = {'ROM_PATH': 'red.gb', 'BLUE_ROM_PATH': 'blue.gb', 'YELLOW_ROM_PATH': 'yellow.gb'}
 
 
@@ -131,6 +135,17 @@ def with_until(folder, names):
     return sum(untils.get(name, False) for name in names)
 
 
+def baseline_due():
+    """The line that asks for a fresh gate baseline, from two commits before the gate stops on its age, or None."""
+    sys.path.insert(0, str(ROOT))   # run as a script, so the tools package below resolves
+    from tools import stage_ladder
+    age, limit = stage_ladder.baseline_age(stage_ladder.GATE_BASELINE), stage_ladder.GATE_BASELINE_AGE
+    if age is None or age < limit - 2:
+        return None
+    return (f'the gate baseline is {age} play code commits behind main and the gate stops past {limit}, so take a '
+            'fresh one with --write-baseline as the last commit of the next bundle')
+
+
 def judge(gate_code, pytest_code, outcomes, known, slow, untils=None):
     """The problems that fail the preflight, the known failures that now pass, and a summary for the status.
     A ``gate_code`` of None is a slow only run, which plays neither the gate nor the replays. ``slow`` is the
@@ -193,6 +208,7 @@ def environment(roms):
 
 def run_gate(roms, env):
     """Plays the ladder gate, which takes the heavy load gate itself, and returns its exit code."""
+    env = {'POKESIM_LOAD_GATE_MEMORY': GATE_MEMORY, **env}
     command = ['timeout', GATE_TIMEOUT, sys.executable, str(ROOT / 'tools' / 'stage_ladder.py'), 'gate', str(roms),
                str(data_dir() / 'ladder')]
     return subprocess.run(command, cwd=ROOT, env=env, check=False).returncode
@@ -200,10 +216,11 @@ def run_gate(roms, env):
 
 def run_replays(env, junit):
     """Replays every private scenario in one pytest run under the heavy load gate and returns its exit code."""
-    env = dict(env, POKESIM_SCENARIO_TESTS='1', POKESIM_SCENARIOS=str(scenarios_dir()))
-    # One fixture plays every replay before the first test ends, about 11 minutes and longer with each replay
-    # added, so the run's stall limit sits 5 minutes under the timeout in place of its 15 minute default. A hang
-    # then prints its stacks before the timeout ends the run.
+    env = {'POKESIM_LOAD_GATE_MEMORY': REPLAY_MEMORY, **env, 'POKESIM_SCENARIO_TESTS': '1',
+           'POKESIM_SCENARIOS': str(scenarios_dir())}
+    # The replay pool ends a hung replay after 20 minutes and names it, so the run's stall limit sits above that
+    # in place of its 15 minute default, and 5 minutes under the timeout. A hang of the pool itself then prints
+    # its stacks before the timeout ends the run.
     command = ['timeout', f'{REPLAY_MINUTES}m', 'sh', str(ROOT / 'tools' / 'load_gate.sh'), 'heavy', sys.executable,
                '-m', 'pytest', '-q', '-rfs', '-n', '0', '-p', 'no:cacheprovider', '--stall-minutes',
                str(REPLAY_MINUTES - 5), f'--junitxml={junit}', f'tests/test_scenarios.py::{REPLAY}']
@@ -228,15 +245,21 @@ def pull_request(number):
     return json.loads(shown)
 
 
-def merge(argv):
-    """Squash-merges a pull request whose head has a passing report with a passing slow set, and refuses
-    any other head. The head is pinned, so a push after the check makes gh refuse the merge."""
-    parser = argparse.ArgumentParser(prog='preflight.py merge', description=merge.__doc__.split('.')[0])
-    parser.add_argument('number', type=int, help='the pull request')
-    parser.add_argument('--body', help='the squash commit body, in place of the pull request description')
-    args = parser.parse_args(argv)
-    pull = pull_request(args.number)
-    sha = pull['headRefOid']
+def web_only(number, sha):
+    """Whether a pull request changes only what CI's web checks cover. As in CI, the commit it starts from
+    holds the rule, so a change cannot loosen it for itself, and one from before the rule never passes."""
+    def git(*args):
+        return subprocess.run(['git', *args], cwd=ROOT, capture_output=True, text=True)
+
+    git('fetch', '-q', 'origin', 'main', f'refs/pull/{number}/head').check_returncode()
+    base = git('merge-base', 'origin/main', sha).stdout.strip()
+    rule = git('show', f'{base}:tools/web_only.py')
+    return rule.returncode == 0 and subprocess.run([sys.executable, '-', 'ci', base, sha], cwd=ROOT, input=rule.stdout,
+                                                   capture_output=True, text=True).returncode == 0
+
+
+def check_report(sha):
+    """Refuses a head without a passing report with a passing slow set."""
     path = data_dir() / 'preflight' / f'{sha}.json'
     if not path.exists():
         raise SystemExit(f'no preflight report for {sha[:7]}, so run tools/preflight.py on that head first')
@@ -246,6 +269,20 @@ def merge(argv):
     problems = slow_problems(report.get('slow'))
     if problems:
         raise SystemExit(f'{sha[:7]} has no passing slow set: {problems[0]}')
+
+
+def merge(argv):
+    """Squash-merges a pull request whose head has a passing report, or that changes only pages, once its CI
+    passes. The head is pinned, so a push after the check makes gh refuse the merge."""
+    parser = argparse.ArgumentParser(prog='preflight.py merge', description=merge.__doc__.split('.')[0])
+    parser.add_argument('number', type=int, help='the pull request')
+    parser.add_argument('--body', help='the squash commit body, in place of the pull request description')
+    args = parser.parse_args(argv)
+    pull = pull_request(args.number)
+    sha = pull['headRefOid']
+    # The slow set plays Python that no page can break.
+    if not web_only(args.number, sha):
+        check_report(sha)
     # The same gate as tag, publish and deploy, on the pull request's own runs. A job that got no runner is
     # rerun once; a job that ran and failed stops it at once with its failed line.
     gate = [sys.executable, str(ROOT / 'tools' / 'release.py'), 'check-gates', '--repo', REPO,
@@ -313,6 +350,9 @@ def main(argv=None):
     if untils is not None:
         print(f'{untils} of {len(outcomes)} replays have an until, the event they were captured for. The rest '
               'pass on any achievement within their quiet window.')
+    due = baseline_due()
+    if due:
+        print(due)
     print(f'preflight {"passed" if not problems else "failed"} in {report["wall_seconds"]}s: {summary}. '
           f'Report in {out}')
     if not args.no_post:

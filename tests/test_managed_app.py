@@ -294,7 +294,8 @@ def test_speed_is_independent_and_editable_while_running(client):
     client, manager = client
     headers = login(client, manager)
     from pokesim.nicknames import NICKNAME_FIELDS
-    assert set(client.get('/api/v1/settings').json()) == {'data_dir', 'nickname_catalog', *NICKNAME_FIELDS}
+    assert set(client.get('/api/v1/settings').json()) == {'data_dir', 'app_revision', 'pages_revision',
+                                                          'nickname_catalog', *NICKNAME_FIELDS}
     for data in ({'speed': 4}, {'max_running': 3}):
         assert client.patch('/api/v1/settings', json=data, headers=headers).status_code == 409
     manager.registry.add_rom('fixture-rom', 'sha1', 'red')
@@ -380,6 +381,32 @@ def test_walking_reward_choice_validation():
             Manager.validate_adventure_settings({field: 'random-garbage'})
 
 
+# The fields a 0.7.16 worker knows. It refuses to start with any other under nickname_parts.
+RELEASED_NICKNAME_FIELDS = ('nickname_prefixes', 'nickname_suffixes', 'nickname_names', 'nickname_excluded_prefixes',
+                            'nickname_excluded_suffixes', 'nickname_excluded_names')
+
+
+def test_saved_marker_words_reach_workers_and_an_older_release_still_starts(client, monkeypatch):
+    client, manager = client
+    headers = login(client, manager)
+    monkeypatch.setattr(manager.supervisor, 'update_nicknames', lambda: [])
+    from pokesim.nicknames import SPECIAL_WORDS
+    payload = {'nickname_prefixes': ['SPICY'], 'nickname_suffixes': [], 'nickname_shiny_prefixes': ['RARE'],
+               'nickname_shiny_suffixes': []}
+    assert client.patch('/api/v1/settings', json=payload, headers=headers).status_code == 200
+    assert set(manager.registry.setting('nickname_parts')) == set(RELEASED_NICKNAME_FIELDS)
+    # A later save that names no marker words keeps them, the emptied list too.
+    plain = {'nickname_prefixes': ['SPICY'], 'nickname_suffixes': []}
+    assert client.patch('/api/v1/settings', json=plain, headers=headers).status_code == 200
+    expected = {**{field: list(words) for field, words in SPECIAL_WORDS.items()}, **payload}
+    monkeypatch.setattr(manager.supervisor.assets, 'rom_path', lambda rom_id: 'game.gb')
+    sent = []
+    manager.supervisor.sync_nicknames(SimpleNamespace(url='http://worker', request=lambda *args, **_: sent.append(args[2])))
+    for parts in (client.get('/api/v1/settings').json(), sent[0],
+                  manager.supervisor._settings('a' * 32, {'settings': {}, 'rom_id': 'rom'})):
+        assert {field: parts[field] for field in expected} == expected
+
+
 def test_global_nickname_settings_are_validated_persisted_and_reset(client, monkeypatch):
     client, manager = client
     headers = login(client, manager)
@@ -391,8 +418,8 @@ def test_global_nickname_settings_are_validated_persisted_and_reset(client, monk
     assert result.status_code == 200
     assert result.json()['pending'] == ['reconnecting']
     saved = manager.registry.setting('nickname_parts')
-    from pokesim.nicknames import nickname_defaults
-    assert saved == {**nickname_defaults(), 'nickname_prefixes': ['SPICY'], 'nickname_suffixes': ['GOOSE']}
+    assert saved == {**dict.fromkeys(RELEASED_NICKNAME_FIELDS, []),
+                     'nickname_prefixes': ['SPICY'], 'nickname_suffixes': ['GOOSE']}
     assert client.get('/api/v1/settings').json()['nickname_prefixes'] == ['SPICY']
     assert client.patch('/api/v1/settings', json={**payload, 'speed': 4}, headers=headers).status_code == 409
     assert client.patch('/api/v1/settings', json={**payload, 'nickname_prefixes': ['<script>']}, headers=headers).status_code == 409
@@ -535,7 +562,8 @@ def test_stopped_adventure_pages_come_from_a_read_only_view(client, monkeypatch)
     monkeypatch.setattr(manager.supervisor, 'viewer', lambda aid: opened.append(aid) or child)
     monkeypatch.setattr(manager.supervisor, 'child', lambda aid: pytest.fail('a stopped adventure has no worker'))
     def worker(request):
-        assert request.method == 'GET' and request.headers['authorization'] == 'Bearer viewer-token'
+        assert request.headers['authorization'] == 'Bearer viewer-token'
+        assert (request.method, request.url.path) in {('GET', '/api/state'), ('POST', '/api/export-save')}
         return httpx.Response(200, json={'stopped': True})
     client.app.state.children = httpx.AsyncClient(transport=httpx.MockTransport(worker))
     base = f'/games/{adventure["id"]}'
@@ -543,8 +571,15 @@ def test_stopped_adventure_pages_come_from_a_read_only_view(client, monkeypatch)
     assert opened == [adventure['id']]
     assert client.post(base + '/api/control', json={'action': 'pause'}).status_code in {403, 409}
     assert opened == [adventure['id']]
+    # Downloading the save changes nothing, so the same view serves it.
+    csrf = client.get('/api/v1/session').json()['csrf_token']
+    headers = {'origin': 'http://testserver', 'x-pokesim-csrf': csrf}
+    assert client.post(base + '/api/export-save', headers=headers).status_code == 200
+    assert opened == [adventure['id']] * 2
     monkeypatch.setattr(manager.supervisor, 'viewer', lambda aid: (_ for _ in ()).throw(RuntimeError('no save')))
     assert client.get(base + '/api/state').status_code == 409
+    refused = client.post(base + '/api/export-save', headers=headers)
+    assert refused.status_code == 409 and 'no save to download' in refused.json()['detail']
 
 
 def test_a_starting_adventure_asks_for_a_retry_without_a_traceback(client, monkeypatch, caplog):
@@ -593,19 +628,27 @@ def test_a_stop_ends_open_screens_and_lets_a_download_finish(tmp_path, monkeypat
                                   headers=login(client, manager)).content
             assert body.count(b'--frame') == (1 if path == 'stream' else 6)
             return
-        # A trade's preview comes from its files, so the stop comes from a timer, and only the trade's
+        # A trade's preview comes from its files, so the test sends the stop itself, and only the trade's
         # decision, made by the backstop, would end a preview that ignores the stop.
         manager.registry.create_transaction(tid := identifier(), {'participants': [aid, 'other'],
                                                                   'attempt_id': 'attempt'})
         outputs = tmp_path / 'interactions' / tid / 'attempts' / 'attempt' / 'outputs'
         outputs.mkdir(parents=True)
         (outputs / 'left.jpg').write_bytes(b'jpeg')
-        threading.Timer(0.3, stop.set).start()
+        # The preview reads the trade before each frame, so the stop comes with the first frame. A stop
+        # 0.3 s after the request began came before any frame on a busy machine.
+        read = manager.registry.transaction
+
+        def stop_with_the_first_frame(key):
+            stop.set()
+            return read(key)
+
+        monkeypatch.setattr(manager.registry, 'transaction', stop_with_the_first_frame)
         backstop = threading.Timer(10, manager.registry.update_transaction, (tid,), {'decision': 'ABORT'})
         backstop.start()
         body = client.get(f'/games/{aid}/stream').content
         backstop.cancel()
-        assert body.count(b'--frame') >= 1 and manager.registry.transaction(tid)['decision'] is None
+        assert body.count(b'--frame') == 1 and read(tid)['decision'] is None
 
 
 def test_audio_proxy_preserves_pcm_metadata_and_adventure_boundary(client, monkeypatch):

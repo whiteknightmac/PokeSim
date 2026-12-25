@@ -5,7 +5,6 @@ to prepare its Pokémon for this trade". Gold held six in the party and 280 in t
 the cartridge refuses to release, one copy of nearly every species and five Snorlax holding Leftovers.
 Releasing never let a held item go, so nothing was spare and Gen II preparation gave up.
 """
-import os
 from types import SimpleNamespace
 
 import pytest
@@ -66,18 +65,9 @@ def test_a_shiny_and_the_rarest_copy_stay_while_a_plain_one_goes():
     assert spares(full([shiny, perfect, egg])) == []
 
 
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def gen2_data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    from pokesim.gen2.data import GameData
-    return GameData.load(directory, request.param)
-
-
-def test_trade_spare_protects_keep_hand_picked_and_wished_pokemon(gen2_data):
+def test_trade_spare_protects_keep_hand_picked_and_wished_pokemon(real_data):
     from pokesim.gen2.policy import Policy
-    policy = Policy(gen2_data, seed=1, starter='chikorita')
+    policy = Policy(real_data, seed=1, starter='chikorita')
     snapshot = gold_like()
     weakest, middle, best = sorted(snapshot.stored[4:], key=lambda m: sum(m.dvs))
     # Six in the party and every box full, so the Leftovers can never come off. The spares may go with
@@ -96,9 +86,28 @@ def test_trade_spare_protects_keep_hand_picked_and_wished_pokemon(gen2_data):
     assert policy.trade_spare(snapshot, wished=[SNORLAX]) is middle
 
 
+def test_a_refused_spare_stays_refused_where_it_moves_and_its_old_row_stays_open(real_data):
+    """A release moves every later row up by one, so a refusal tied to the row would hit the wrong Pokémon."""
+    from pokesim.gen2.policy import Policy
+    policy = Policy(real_data, seed=1, starter='chikorita')
+    snapshot = gold_like()
+    weakest, middle, _ = sorted(snapshot.stored[4:], key=lambda m: sum(m.dvs))
+    prep = Preparation(SimpleNamespace(policy=policy), {})
+    assert prep.make_room(snapshot) == ChangeBox(weakest.box)
+    prep.refused.append([weakest.species, weakest.trainer_id, list(weakest.dvs)])
+    assert prep.make_room(snapshot) == ChangeBox(middle.box)
+    # The refused one moves up a row, and the other spare now sits in the row it left.
+    middle.box, middle.position, weakest.position = weakest.box, weakest.position, weakest.position - 1
+    snapshot.active_box = middle.box
+    assert prep.make_room(snapshot) == Release(middle.box, middle.position,
+                                               [middle.species, middle.trainer_id, list(middle.dvs)])
+    # The refusal belongs to this preparation alone.
+    assert policy.trade_spare(snapshot) is weakest
+
+
 def preparation(spare=None, boxes=(20,) * 14):
     events, saved = [], {}
-    policy = SimpleNamespace(trade_spare=lambda snapshot, protect, wished: spare)
+    policy = SimpleNamespace(trade_spare=lambda snapshot, protect, wished, refused: spare)
     emu = SimpleNamespace(policy=policy, data=SimpleNamespace(species={SNORLAX: {'name': 'Snorlax'}}),
                           store=SimpleNamespace(set=saved.__setitem__),
                           _event=lambda event, snapshot: events.append(event))

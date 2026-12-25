@@ -26,8 +26,8 @@ def interval():
 
 
 def status(store):
-    walking = store.get(STEPS) or {}
-    value = store.get(KEY) or {}
+    walking = store.read(STEPS) or {}
+    value = store.read(KEY) or {}
     every = interval()
     total = walking.get('total', 0)
     ready, _ = claims(store)
@@ -66,7 +66,9 @@ class StepTracker:
 
     def completed(self, pb):
         # This instruction runs once per completed, nonscripted walking tile.
+        from .progress_events import stepped
         self.value['total'] += 1
+        stepped(self.store)
         intervals = (interval(), getattr(config, 'EVENT_RETURN_STEPS', 100000),
                      getattr(config, 'MEW_RETURN_STEPS', 1000000))
         if any(every and self.value['total'] % every == 0 for every in intervals):
@@ -89,21 +91,26 @@ def encounter_flags(memory, room, obj, flag, *, hidden):
     )))
 
 
+def eligible(snapshot, found):
+    """The legendaries a walking milestone brings back in this game: the owned ones and those with a claim in ``found``."""
+    return [dex for dex, _, _, _ in ENCOUNTERS if dex in snapshot.owned or dex in found]
+
+
 def observe(store, snapshot, memory):
     """Open one claim per milestone and reconcile spent claims after restores."""
     from .progress_events import frame
     every = interval()
     if not snapshot.valid or not snapshot.started:
         return [], False
-    steps = store.get(STEPS) or {}
+    steps = store.read(STEPS) or {}
     if not steps.get('available'):
         return [], False
     total = steps.get('total', 0)
-    saved = store.get(KEY)
-    value = saved or {'cycle': 0, 'interval': every, 'next_at': every}
+    saved = store.read(KEY)
+    value = dict(saved or {'cycle': 0, 'interval': every, 'next_at': every})
     updated = saved is None
     if not every:
-        if value['interval'] != 0 or store.get(KEY) is None:
+        if value['interval'] != 0 or saved is None:
             value.update(interval=0, next_at=0)
             store.set(KEY, value)
         return [], False
@@ -117,7 +124,7 @@ def observe(store, snapshot, memory):
             passed = 1 + (total - value['next_at']) // every
             value['cycle'] += passed
             value['next_at'] += passed * every
-            return_claims.earn(db, [dex for dex, _, _, _ in ENCOUNTERS if dex in snapshot.owned or dex in found], now)
+            return_claims.earn(db, eligible(snapshot, found), now)
             found = return_claims.rows(db)
             updated = True
         if not snapshot.in_battle and not snapshot.textbox and not snapshot.start_menu:

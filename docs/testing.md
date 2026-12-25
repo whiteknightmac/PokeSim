@@ -77,13 +77,13 @@ Every browser test fails at teardown on a console error, an uncaught page error,
 of 400 or above, or a failed request. A test that causes one on purpose declares it with
 `@pytest.mark.expected_errors(...)` or the `expected_errors` fixture, and each pattern must match.
 
-An axe-core scan in `tests/browser/test_accessibility.py` checks the same pages and dialogs at
-390, 1024 and 1440px in light and dark against WCAG 2.1 A and AA plus best practice. Serious and
-critical findings fail. Set `AXE_REPORT` to a folder to collect moderate, minor and undecided
-findings in `summary.md` and `report.json` without failing.
+The layout audit also runs the axe-core scan from `tests/browser/test_accessibility.py` on each
+page and dialog at 390, 1024 and 1440px, in light and dark, against WCAG 2.1 A and AA plus best
+practice. Serious and critical findings fail. Set `AXE_REPORT` to a folder to collect moderate,
+minor and undecided findings in `summary.md` and `report.json` without failing.
 
-CI splits the browser tests into four parallel jobs. Set `POKESIM_TEST_SHARD=2/4` to run one
-shard locally. Whole test modules are assigned to shards, and the shards together cover every
+CI splits the browser tests into four parallel jobs and the other tests into two. Set
+`POKESIM_TEST_SHARD=2/4` to run one shard locally. Whole test modules are assigned to shards, and the shards together cover every
 test exactly once. The same variable splits the native test suite across parallel jobs on the
 slower operating systems in the Python install workflow.
 
@@ -164,10 +164,10 @@ stall flips the row to `passes`, so the stall becomes a test.
 uv run --locked python -m pokesim.replay find-stalls --rom roms/pokered.gb --output data/operations/stall-hunt/run-1 --until-champion
 uv run --locked python -m pokesim.replay capture data/operations/stall-hunt/run-1/stall-01 --name seafoam-boulders
 uv run --locked python -m pokesim.replay stuck-scenarios run
-POKESIM_SCENARIO_TESTS=1 uv run --locked --extra dev pytest tests/test_scenarios.py -q --stall-minutes 35
+POKESIM_SCENARIO_TESTS=1 uv run --locked --extra dev pytest tests/test_scenarios.py -q
 ```
 
-The replays play in one fixture setup before any of them reports, so a run of only the replays raises the
+The replays play in one fixture setup before any of them reports. Each one that ends counts as progress for the
 run's 15 minute stall limit.
 
 Every save manifest, `report.json` and `fixture.json` names the clean cartridge (`rom_sha1`) and the
@@ -259,6 +259,16 @@ point with its cause, so small steps cannot add up unseen across rewrites. The g
 more than 10 commits touching `pokesim/` or `packages/` behind main, counted from the commit that last
 wrote the file to the head's merge base with origin/main, so a branch's own commits never count.
 
+The gate also plays one game hour of the deep Red, Gold and Crystal fixtures, from `speed-fixtures` in the
+data folder, and counts ten pieces of work: memory decodes, observations stored, goal drafts, PC and
+partner ratings, stand-down tables, walk lists, save descriptions, parses of a stored value and database
+commits. For each it also counts how many repeated the one before. It fails when a count is above `tools/ladder/work-limits.json`
+and names each limit the counts are now below. It also fails when the work done falls below half its limit:
+either the counter no longer sees the work, or the same pull request lowers the limit. Counts do not depend
+on how busy the machine is: the count spaces the writes of steps, statistics and goal time by the frames
+played, where the app spaces them by seconds. Partner ratings and walk lists are counted on Red only, so
+their 0 on Gold and Crystal says nothing. `pokesim/replay/work_count.py` says what counts as the same.
+
 ## Bisecting a rung
 
 `python -m pokesim.replay` finds the pull request that made a rung worse. It plays the rung as the
@@ -287,7 +297,7 @@ Checkouts and environments are kept in `data/replay-cache`, and runs and reports
 
 CI has no cartridges or private saves, so a pull request that changes bot, planner, policy,
 battle, overworld or game loop code runs the ladder gate and every stuck scenario locally before
-it merges. Push the branch, then run from its clean checkout:
+it merges. Run it once, on the final head after review, from that head's clean checkout:
 
 ```sh
 uv run --locked --extra dev python tools/preflight.py roms/
@@ -309,8 +319,9 @@ uv run --locked --extra dev python tools/preflight.py merge <pull request>
 
 It squash-merges the pull request's head, pinned so a later push is refused, with its title and
 number as the subject and its description as the body. It refuses a head without a passing report
-and a passing slow set. It first runs `tools/release.py check-gates --event pull_request --rerun` on
-the head's own CI runs, the gate that tag, publish and deploy also run. A job that got no runner is
+and a passing slow set, except for a change of only pages, which needs no preflight. It also runs `tools/release.py check-gates --event pull_request --rerun` on
+the head's own CI runs, the gate that tag, publish and deploy also run. Only the newest run of each
+workflow counts, so a draft run that skipped jobs never does once a later run exists. A job that got no runner is
 rerun once, and a job that ran and failed refuses the merge at once with its first FAILED line.
 
 ## Live soak before a deploy

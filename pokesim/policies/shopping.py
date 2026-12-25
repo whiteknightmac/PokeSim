@@ -25,6 +25,8 @@ HUNT_START_BALLS = 5
 # encounter (ledger.legendary_retreat).
 LEGENDARY_TRIP_ULTRAS = 10
 SAFARI_GOALS = ('surf', 'teeth')
+# The story's hunts for a partner that can learn a field move (progression.teaching_goal).
+PARTNER_HUNTS = frozenset(('catch_cut', 'catch_surf', 'catch_strength'))
 SAFARI_INTERIOR = {m for m, w in WORLD.items() if w['name'].startswith('SafariZone') and w['name'] != 'SafariZoneGate'}
 # Bag entries the Safari Zone prizes need, HM03 and the Gold Teeth.
 SAFARI_PRIZE_SLOTS = 2
@@ -49,6 +51,11 @@ OUTRANKS = {RESTORES: SPARE_CURES, BALL_KINDS: SPARE_CURES | {ITEMS['REVIVE']}}
 def hunting(project):
     """True for a repeat catch outside the Safari Zone, which brings its own balls."""
     return bool(project and project.get('repeat') and kinds.rules(project['method']).own_balls)
+
+
+def no_ball_for_partner(snapshot, goal):
+    """Whether ``goal`` hunts a field-move partner with no ball the battle throws at one (battle.BALLS)."""
+    return goal.key in PARTNER_HUNTS and not holds(snapshot, BALL_KINDS)
 
 
 def unfunded(snapshot, balls):
@@ -299,6 +306,12 @@ class ShoppingController(Errand):
             return SupplyPlan(Goal('collect_plan', 'Plan another expedition',
                                    'Earn supplies before another legendary attempt'), True,
                               'Need money or bag space for legendary capture supplies')
+        if (project and not legendary and not balls and held is None
+                and (kinds.rules(project['method']).own_balls or project['method'] == 'static')):
+            # A hunt with no ball, or a walk to a Pokémon that stands in the world, goes on only as a trip to
+            # buy some, and no shop in reach sells one it can pay for. A trip that just ended here looks for
+            # another shop first.
+            return SupplyPlan(goal, abandon='No shop in reach sells the balls this hunt needs')
         return SupplyPlan(goal, bool(legendary))
 
     def step(self, snapshot, goal_key, project):

@@ -10,9 +10,9 @@
 <script src="/static/panel.js?v=panel-4"></script>
 <link rel="preload" href="/static/fonts/pokesim-panel.woff2?v=2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/tokens.css?v=panel-1">
-<link rel="stylesheet" href="/static/panel.css?v=pass2-1">
-<link rel="stylesheet" href="/static/panel-library.css?v=release5-1">
-<script src="/static/library.js?v=session-1" defer></script>
+<link rel="stylesheet" href="/static/panel.css?v=switches-1">
+<link rel="stylesheet" href="/static/panel-library.css?v=r0716b-1">
+<script src="/static/library.js?v=slips-1" defer></script>
 <script src="/static/accounts.js?v=session-1" defer></script>
 <script src="/static/inbox.js?v=session-1" defer></script>
 <link rel="stylesheet" href="/static/retro-game.css?v=1">
@@ -38,8 +38,9 @@
 <section data-view="library">
 <header class="page-head"><div class="page-title"><p class="micro">A world for every adventure</p><h1>Your adventure library</h1><p class="lede">Start a new journey, or pick up where your team left off.</p></div><button class="key key--primary" id="new-adventure" data-owner data-create>+ New adventure</button></header>
 <section class="notice attention" id="attention" aria-label="Needs attention" hidden><p class="micro">Needs attention</p><ul id="attention-list"></ul></section>
-<div class="toolbar"><span class="micro" id="running-summary"></span><label class="check"><input type="checkbox" id="show-archived"> Show archived adventures</label></div>
+<div class="toolbar"><span class="micro" id="running-summary"></span><nav class="filters" aria-label="Library view"><a href="/" data-library-view="adventures">Adventures</a><a href="/?view=archived" data-library-view="archived">Archived</a></nav></div>
 <div id="adventure-list" class="adventure-grid" aria-live="polite"></div>
+<p class="section-note" id="empty-archived" hidden>No archived adventures.</p>
 <section class="panel empty-state" id="empty" hidden><div class="empty-block" id="empty-ready"><p class="legend">No adventures yet</p><h2>Your first adventure starts here.</h2><p>Pick one of your game cartridges, choose a starter, and give your adventure a name. Every cartridge can run as many separate adventures as you like.</p><button class="key key--primary" id="empty-create" data-owner data-create>Create an adventure</button></div><div class="empty-block" id="empty-needs-cartridge" hidden><p class="legend">No game cartridges yet</p><h2>Add a game cartridge first.</h2><p>PokeSim plays your own Pokémon <span id="empty-supported">Red, Blue, Yellow, Gold, Silver or Crystal</span> ROM. <span data-admin-hint>Add it to its slot in Settings, then come back to create an adventure.</span><span data-member-hint hidden>Ask an admin to add it to the Library, then come back to create an adventure.</span></p><a class="key key--primary" id="empty-add-cartridge" href="/settings#cartridges" data-admin-hint>Add a game cartridge</a></div></section>
 </section>
 
@@ -91,7 +92,12 @@
 </div><section class="nickname-builtins"><h3 class="legend legend--ink">Choose built-in words and names</h3><p class="note">Uncheck any you do not want. Prefix and suffix choices affect combinations. Full names are selected separately.</p><details><summary>Built-in prefixes <span id="nickname-count-prefixes" class="note"></span></summary><div id="nickname-default-prefixes" class="nickname-choices"></div></details>
 <details><summary>Built-in suffixes <span id="nickname-count-suffixes" class="note"></span></summary><div id="nickname-default-suffixes" class="nickname-choices"></div></details>
 <details><summary>Built-in full names <span id="nickname-count-names" class="note"></span></summary><div id="nickname-default-names" class="nickname-choices"></div></details>
-</section><details class="nickname-exclusions"><summary>Excluded words and exact names</summary><p class="note">You can also paste exclusions here. An excluded full name is removed from every source, including generated combinations.</p><div class="nickname-fields"><label class="field"><span class="micro">Excluded prefixes</span><textarea id="nickname-excluded-prefixes" rows="3" maxlength="1000" data-owner></textarea></label>
+</section><section class="nickname-builtins"><h3 class="legend legend--ink">Shiny and perfect names</h3><p class="note">A new shiny or perfect Pokémon gets one of these words joined to a word from the pool, such as SHINYFROG or FROGPRIME. If both lists are empty it gets a normal name. Starters and gifts from people in Red, Blue and Yellow always get normal names.</p><div class="nickname-fields">
+<label class="field"><span class="micro">Shiny prefixes</span><textarea aria-label="Shiny prefixes" id="nickname-shiny-prefixes" rows="5" maxlength="1000" data-owner></textarea></label>
+<label class="field"><span class="micro">Shiny suffixes</span><textarea aria-label="Shiny suffixes" id="nickname-shiny-suffixes" rows="5" maxlength="1000" data-owner></textarea></label>
+<label class="field"><span class="micro">Perfect prefixes</span><textarea aria-label="Perfect prefixes" id="nickname-perfect-prefixes" rows="5" maxlength="1000" data-owner></textarea></label>
+<label class="field"><span class="micro">Perfect suffixes</span><textarea aria-label="Perfect suffixes" id="nickname-perfect-suffixes" rows="5" maxlength="1000" data-owner></textarea></label>
+</div></section><details class="nickname-exclusions"><summary>Excluded words and exact names</summary><p class="note">You can also paste exclusions here. An excluded full name is removed from every source, including generated combinations.</p><div class="nickname-fields"><label class="field"><span class="micro">Excluded prefixes</span><textarea id="nickname-excluded-prefixes" rows="3" maxlength="1000" data-owner></textarea></label>
 <label class="field"><span class="micro">Excluded suffixes</span><textarea id="nickname-excluded-suffixes" rows="3" maxlength="1000" data-owner></textarea></label>
 <label class="field"><span class="micro">Excluded full names</span><textarea id="nickname-excluded-names" rows="3" maxlength="6000" data-owner></textarea></label>
 </div></details><p id="nickname-preview" class="note" role="status"></p><p id="nickname-empty-hint" class="note">Empty pool = no nicknames</p><p class="dialog-feedback" role="status"></p></div><div class="sheet-foot"><button type="button" class="key" id="nickname-reset" data-owner>Reset editor to defaults</button><button class="key key--primary" data-owner>Save nickname settings</button></div></form></dialog>

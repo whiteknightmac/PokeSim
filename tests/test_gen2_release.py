@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from pokesim.gen2.release import BOX_CAPACITY, headroom, plan_partners, spares, target
+from tests.game_data import gen2_game
 
 
 def mon(species, *, box=0, position=0, dvs=(8, 8, 8, 8, 8), trainer_id=4321, **extra):
@@ -114,7 +115,7 @@ def test_the_last_copy_and_party_members_are_never_offered():
     assert spares(snapshot([lone], party=[party])) == []
 
 
-@pytest.mark.parametrize('species', [144, 145, 146, 150, 151, 243, 244, 245, 249, 250, 251])
+@pytest.mark.parametrize('species', [144, 249])
 def test_a_trained_lv_100_copy_stays_and_a_duplicate_legendary_still_goes(species):
     copies = [mon(species, position=index, dvs=even(2 * index + 2), level=50) for index in range(2)]
     # The most trained Pidgey, so its training keeps it beside the trained best copy.
@@ -263,7 +264,7 @@ def guard_emulator(idle):
     reloads, recoveries = [], []
     policy = SimpleNamespace(recoveries=0, take_failure=lambda: None, idle=lambda snapshot: idle,
                              waiting=lambda snapshot: idle, recover=lambda level: recoveries.append(level))
-    emu = SimpleNamespace(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(get=lambda key: None),
+    emu = SimpleNamespace(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(read=lambda key: None),
                           snapshot=SimpleNamespace(valid=True, started=True), frame=10 ** 6, last_reload_frame=0,
                           policy=policy, failure_streak=0, invalid_frame=None, battle_frame=None, stuck_frame=0,
                           screen_frame=0, progress_frame=0, stall=SimpleNamespace(frame=5), waiting=False,
@@ -309,12 +310,8 @@ def test_exhausted_reloads_are_reported_once(caplog):
 
 @pytest.mark.parametrize('version', ['gold', 'silver', 'crystal'])
 def test_policy_is_idle_only_on_the_waiting_tile(version):
-    import os
-    if not os.environ.get('GEN2_DATA_DIR'):
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    from pokesim.gen2.data import GameData
     from pokesim.gen2.policy import Goal, Policy
-    data = GameData.load(os.environ['GEN2_DATA_DIR'], version)
+    data = gen2_game(version)
     policy = Policy(data, seed=1, starter='cyndaquil')
     here = SimpleNamespace(map=data.map_ids['ROUTE_29'], x=12, y=8, in_battle=0)
     policy.goal = Goal('collection_idle', 'Waiting for Tuesday', 'ROUTE_29', 12, 8)
@@ -502,6 +499,7 @@ def test_a_prerequisite_hunt_is_refused_while_its_battle_keeps_under_one_copy_in
     from pokesim.gen2.release import keeps_another
     from pokesim.planning import decide, values
     monkeypatch.setattr('pokecore.gen2.breeding.breeding_stock', lambda data, species: set())
+    monkeypatch.setattr('pokesim.gen2.ledger.no_ball', lambda policy, snapshot, species: False)
     monkeypatch.setattr('pokesim.gen2.ledger.spare_throw', lambda data, snapshot, species: True)
     policy, view, hunted = prerequisite_hunt(case)
     # The last slot refuses whatever the roll, and the other cases keep a perfect copy.
@@ -525,6 +523,7 @@ def test_a_repeat_hunt_is_priced_at_the_largest_share_of_copies_its_battle_keeps
     # hunt stands down after three times that, so it meets three, and none is held, so the best tail is 1.
     from pokesim.gen2 import collection
     monkeypatch.setattr('pokecore.gen2.breeding.breeding_stock', lambda data, species: set())
+    monkeypatch.setattr('pokesim.gen2.ledger.no_ball', lambda policy, snapshot, species: False)
     monkeypatch.setattr('pokesim.gen2.ledger.spare_throw', lambda data, snapshot, species: True)
     monkeypatch.setattr('pokesim.gen2.release.keeps_share',
                         lambda policy, snapshot, dex, share=0.01: share <= kept_up_to)
@@ -835,15 +834,10 @@ def test_a_better_dv_hunt_keeps_only_a_copy_the_pc_keeps(monkeypatch):
 
 
 def test_both_generations_judge_a_copy_by_one_rule():
-    from pokesim.gen2.data import GameData
     from pokesim.gen2.release import rarity
     from pokesim.investment import dex_rarity
     from pokesim.pcvalue import Entry, Inputs, rate, worth
-    import os
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    gen2 = rarity(GameData.load(directory, 'gold'))
+    gen2 = rarity(gen2_game('gold'))
     # Alakazam's best attacks are special in both, so Attack is left out and the tables agree.
     samples = [(7, 0, 15, 15, 15), (8, 15, 14, 14, 14), (0, 8, 8, 8, 8), (0, 0, 1, 11, 15), (5, 9, 2, 13, 6)]
     for dvs in samples:

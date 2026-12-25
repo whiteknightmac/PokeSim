@@ -1,6 +1,6 @@
 """Invariant counters: repeated work a healthy run never does, counted during any run.
 
-Seven classes of waste each have a counter.
+Eight classes of waste each have a counter.
 
 - pc_churn: one Pokémon moved between the party and the PC, per 60 game minutes.
 - goal_flap: one goal stood down, per 60 game minutes.
@@ -18,6 +18,7 @@ Seven classes of waste each have a counter.
   count for its filler cooldown and its party_first expiry (sections 2.b and 2.c). An adventure the
   planner finds finished (section 2.e) is reported as finished in place of a trip, and one whose last
   draw offered only filler as only_filler.
+- idle_finished: a finished adventure with nothing to do, in game minutes of one stretch (idle_when_finished).
 
 quiet_unclimbed finds an adventure that is stuck, and pick_repeat finds waste. A stuck adventure gains
 nothing durable at all. A wasteful one may still win, as a League lap whose Hall of Fame entry ends a quiet
@@ -25,10 +26,10 @@ stretch (Quiet), while the same project picked again gains it nothing, so pick_r
 progress (LAPS).
 
 The first four limits are twice the worst value measured on healthy runs of their generation,
-pick_repeat's, Gen I's only, is twice the worst on the deep fixtures, and quiet_unclimbed's is 0. A run
-past a limit has tripped that class, and the ladder gate and the stuck replays fail it whatever its
-baseline says. A live adventure counts the same way and asks for help, named by the class, for 60 game
-minutes after it trips.
+pick_repeat's, Gen I's only, is twice the worst on the deep fixtures, quiet_unclimbed's is 0 and
+idle_finished's is IDLE_LIMIT. A run past a limit has tripped that class, and the ladder gate and the
+stuck replays fail it whatever its baseline says. A live adventure counts the same way and asks for help,
+named by the class, for 60 game minutes after it trips.
 """
 import functools
 import logging
@@ -76,17 +77,22 @@ STAND_DOWN, BACK_OUT, RELOAD_IN_PLACE, BATTLE_RELOAD = 'stand-down', 'back out',
 REPEAT_LIMIT = 14
 # egg_behind's limit is 0, Gen II's only: the training walk decides the Lucky Egg and the lead as one
 # (gen2/training.py walk_lead), so a healthy run never begins a walk battle with the egg behind another member.
+# The most game minutes a finished adventure may go with nothing to do. A finished game gets new goals and
+# never idles, so this only leaves room for a short gap between two draws.
+IDLE_LIMIT = 10
 LIMITS = {
     1: {'pc_churn': 16, 'goal_flap': 4, 'task_repeat': 168, 'task_minutes': 3.6, 'trade_repeat': 2,
-        'trade_minutes': 22.2, 'back_outs': 12, 'quiet_unclimbed': 0, 'pick_repeat': REPEAT_LIMIT},
+        'trade_minutes': 22.2, 'back_outs': 12, 'quiet_unclimbed': 0, 'pick_repeat': REPEAT_LIMIT,
+        'idle_minutes': IDLE_LIMIT},
     2: {'pc_churn': 10, 'goal_flap': 6, 'task_repeat': 64, 'task_minutes': 2.2, 'trade_repeat': 2,
-        'trade_minutes': 10.8, 'back_outs': 0, 'quiet_unclimbed': 0, 'egg_behind': 0},
+        'trade_minutes': 10.8, 'back_outs': 0, 'quiet_unclimbed': 0, 'egg_behind': 0,
+        'idle_minutes': IDLE_LIMIT},
 }
 # The class each counter trips.
 CLASSES = {'pc_churn': 'pc_churn', 'goal_flap': 'goal_flap', 'task_repeat': 'task_repeat',
            'task_minutes': 'task_repeat', 'trade_repeat': 'task_repeat', 'trade_minutes': 'task_repeat',
            'back_outs': 'back_outs', 'quiet_unclimbed': 'quiet_unclimbed', 'pick_repeat': 'pick_repeat',
-           'egg_behind': 'egg_behind'}
+           'egg_behind': 'egg_behind', 'idle_minutes': 'idle_finished'}
 # The four counters of the task_repeat class each trip on their own, and again once their help window has
 # passed, so one false trip does not blind the rest. Every other class trips once a run.
 REARMED = frozenset(metric for metric, kind in CLASSES.items() if kind == 'task_repeat')
@@ -312,6 +318,21 @@ def menu_task(policy):
     shortcut = getattr(policy, 'shortcut', None)
     machine = getattr(shortcut, 'machine', None)
     return (machine, shortcut.key) if machine is not None else (None, None)
+
+
+def idle_when_finished(generation, policy, snapshot):
+    """Whether a finished adventure's plan is empty.
+
+    Gen I's planner says when it is finished (finished_test), and its placeholder goal with no project and no
+    walk to a return is an empty plan. Gen II waits for the cartridge clock while entries are missing, so only
+    a full Pokédex counts, and an egg being walked is work ('hatching')."""
+    collection = getattr(policy, 'collection', None)
+    if generation == 2:
+        return (getattr(collection, 'get', {}.get)('phase') == 'waiting'
+                and getattr(getattr(policy, 'goal', None), 'key', None) == 'collection_idle'
+                and len(getattr(snapshot, 'owned', ())) >= 251)
+    return (getattr(getattr(policy, 'goal', None), 'key', None) == 'collect_plan'
+            and bool(getattr(collection, 'finished', False)) and collection.project is None and not collection.walk)
 
 
 def hunt_cast(policy, menu):
@@ -580,7 +601,8 @@ def decided(host, snapshot, memory, preparation=None):
         spare(host, watch, collection)
         tier = 'RACE' if (collection.project or {}).get('method') == 'marathon' else ''
         watch.observe(host.store, collection.project_key, tier, hunt=collection.hunt(),
-                      place=getattr(snapshot, 'map', None), method=hunt_method(collection.project))
+                      place=getattr(snapshot, 'map', None), method=hunt_method(collection.project),
+                      **watch.doing(getattr(host.policy, 'goal', None), ('collect_hunt',)))
     return events
 
 
@@ -602,6 +624,7 @@ def reported(host, snapshot, journal):
     (stalls.raced). Then, as after a Red, Blue or Yellow decision (decided), the search read's charge goes to
     the goal the watch still holds (spare) before the watch takes the goal now running."""
     from .events import Event
+    from .gen2.collection import HUNT_GOALS
     from .gen2.marathon import race, take_events
     from .gen2.standdown import goal_key, hunt, hunt_method
     from .policies.marathon import written
@@ -612,7 +635,7 @@ def reported(host, snapshot, journal):
     if (watch := getattr(host, 'goal_watch', None)) is not None:
         spare(host, watch, policy)
         watch.observe(host.store, *goal_key(policy), hunt=hunt(policy), place=getattr(snapshot, 'map', None),
-                      method=hunt_method(policy))
+                      method=hunt_method(policy), **watch.doing(getattr(policy, 'goal', None), HUNT_GOALS))
 
 
 def spare(host, watch, collection):
@@ -632,14 +655,20 @@ def spare(host, watch, collection):
     the decision left it (live), and its own budget, three times its price, ends it before then (Gold,
     Silver and Crystal's standdown.spend, Red, Blue and Yellow's Kind.budget).
 
+    A charge with no record is the walk between expeditions. It is no hunt, so no cap or budget bounds it, only
+    the steps left to its return (GoalWatch.walking).
+
     Every frame up to this decision is then settled (PlayClock.settled): no decision to come spares one, so
     the quiet thresholds read up to it (progress_events.settled)."""
     charge, collection.charged = getattr(collection, 'charged', None), None
     clock = host.play_clock
     if charge:
         frames, key, pace, record = charge
-        if frames > 0 and key == watch.key and watch.healthy(clock.frames, pace):
-            clock.exempt += allowance(clock, live(collection, record), frames)
+        if frames > 0 and key == watch.key:
+            if record is None:
+                clock.exempt += frames if watch.walking(clock.frames) else 0
+            elif watch.healthy(clock.frames, pace):
+                clock.exempt += allowance(clock, live(collection, record), frames)
     clock.settled = clock.frames
 
 
@@ -726,6 +755,7 @@ class Invariants:
         self.windows['back_outs'] = Window(back_out_classes)
         self.task = Held(lambda a, b: a is b)
         self.phase = Held(lambda a, b: a == b)
+        self.idle = Held(lambda a, b: a == b)
         self.quiet = Quiet(generation, supervised=supervised, exempt=exempt, settled=settled)
         self.quiet.acted = acted
         # Fed by the live worker (count), and kept over a reload, which is no progress.
@@ -747,6 +777,7 @@ class Invariants:
         self.party = self.last = self.backouts = self.seen = self.battle = None
         self.task.reset()
         self.phase.reset()
+        self.idle.reset()
 
     def over(self, metric, value):
         limit = self.limits.get(metric)
@@ -816,7 +847,16 @@ class Invariants:
             self.look_egg(policy, snapshot, found)
         self.look_quiet(snapshot, read is not None and getattr(snapshot, 'started', True), frame, found, wins)
         self.look_repeats(policy, found)
+        self.look_idle(policy, snapshot, frame, found)
         return found
+
+    def look_idle(self, policy, snapshot, frame, found):
+        """Trip idle_finished once a finished adventure has had nothing to do past its limit in one stretch."""
+        idle = idle_when_finished(self.generation, policy, snapshot)
+        _, stretch = self.idle.look(idle or None, None, frame, idle)
+        if stretch is not None and self.over('idle_minutes', stretch[1]):
+            self.trip('idle_minutes', 'a finished adventure had nothing to do for more than '
+                      f'{self.limits["idle_minutes"]:g} game minutes', found)
 
     def look_repeats(self, policy, found):
         """Trip pick_repeat past its limit, unless the planner found the adventure finished (its finished
@@ -910,7 +950,7 @@ class Invariants:
         report = {metric: list(window.worst) for metric, window in self.windows.items()}
         worst, who = report['pc_churn']
         report['pc_churn'] = [worst, self.names.get(who, who)]
-        for metric, clock in (('task_minutes', self.task), ('trade_minutes', self.phase)):
+        for metric, clock in (('task_minutes', self.task), ('trade_minutes', self.phase), ('idle_minutes', self.idle)):
             frames, key = clock.longest
             report[metric] = [round(frames / MINUTE, 1) if frames else 0, key]
         quiet = self.quiet

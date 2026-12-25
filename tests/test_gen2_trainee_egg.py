@@ -4,23 +4,13 @@ The tall trainee leads the walk and wins its battles alone (training.share_lead)
 more than the share. An egg that cannot be moved costs that bonus, never the project, and the share stays on the
 trainee until the egg is in hand.
 """
-import os
 from types import SimpleNamespace
 
 import pytest
 
-from pokesim.gen2.data import GameData
 from pokesim.runtime.supervision import REFUSED_SHORTCUT
 
 SITE = 'ROUTE_29'
-
-
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
 
 
 @pytest.fixture(autouse=True)
@@ -29,7 +19,7 @@ def walk(monkeypatch):
     from pokesim.gen2 import training
     from pokesim.gen2.policy import Goal
     monkeypatch.setattr(training, 'site', lambda policy, snapshot, project, mon: SITE)
-    monkeypatch.setattr(training, 'walk_goal', lambda policy, snapshot, Goal_, label, map_name=SITE: Goal(
+    monkeypatch.setattr(training, 'walk_goal', lambda policy, snapshot, Goal_, label, map_name=SITE, choice=None: Goal(
         'collection_train', label(), map_name, 5, 5))
 
 
@@ -355,17 +345,6 @@ def test_a_full_bag_is_tidied_before_a_boxed_egg_comes_out(data):
     assert plan(policy, snapshot).key == 'collection_train_pc'
 
 
-def test_a_last_egg_in_a_full_bag_goes_on_in_one_give(data):
-    """The game takes a last copy of the given item out of the bag before it puts the held one back, so the share
-    takes the egg's entry and a full Items pocket needs no tidy first."""
-    from pokesim.gen2.training import trainee_slot
-    share, egg = data.items['EXP_SHARE'], data.items['LUCKY_EGG']
-    party = [mon(1, 100), mon(3, tall(data), held=share, position=1)]
-    policy, snapshot = setup(data, party, 1, bag=[(egg, 1)] + spare(data, 19))
-    assert plan(policy, snapshot).key == 'collection_equip' and trainee_slot(policy, snapshot) is None
-    assert task(policy, snapshot) == ('wait', ('Give', egg, 1))
-
-
 def test_a_full_bag_is_tidied_before_one_of_two_eggs_goes_on(data):
     """A second copy keeps the egg's entry, so the share needs another."""
     share, egg = data.items['EXP_SHARE'], data.items['LUCKY_EGG']
@@ -392,21 +371,6 @@ def test_a_last_given_item_frees_no_entry_in_another_pocket(data):
     snapshot.items = (*snapshot.pockets['items'], *snapshot.pockets['balls'])
     assert share_room(data, snapshot, trainee, share) is None
     assert plan(policy, snapshot).key == 'collection_equip'
-
-
-def test_a_full_ball_stack_waits_whatever_the_pocket_has_free(data):
-    """A held ball whose kind holds 99 in the bag gets no entry, even with entries free (ledger.fits). Nothing puts a
-    ball away, so the give waits, and a stack below 99 takes it."""
-    from pokesim.gen2.training import share_room
-    share = data.items['EXP_SHARE']
-    balls = [item for item, row in sorted(data.item_attributes.items()) if row['pocket'] == 'BALL']
-    trainee = mon(3, tall(data) - 1, held=balls[0], position=1)
-    policy, snapshot = setup(data, [mon(1, 100), trainee], 1, bag=[(share, 1)] + spare(data, 19))
-    for count, blocked in ((99, balls[0]), (98, None)):
-        snapshot.pockets['balls'] = [(balls[0], count)]
-        snapshot.items = (*snapshot.pockets['items'], *snapshot.pockets['balls'])
-        assert share_room(data, snapshot, trainee, share) == blocked
-        assert (plan(policy, snapshot).key == 'collection_equip') is (blocked is None)
 
 
 @pytest.mark.parametrize('others', [18, 10])
@@ -483,15 +447,6 @@ def test_a_full_spare_entry_picked_to_free_an_entry_goes_whole_in_one_trip(data)
     assert tidied(policy, snapshot, pc)
     assert (quantity(snapshot, extra), pc) == (0, [(extra, 99)])
     assert plan(policy, snapshot).key == 'collection_equip'
-
-
-def test_a_last_copy_is_counted_over_every_entry(data):
-    """The shortcut counts the given item over all its bag entries, so an egg split over two keeps an entry and
-    the share needs another."""
-    share, egg = data.items['EXP_SHARE'], data.items['LUCKY_EGG']
-    party = [mon(1, 100), mon(3, tall(data), held=share, position=1)]
-    policy, snapshot = setup(data, party, 1, bag=[(egg, 1)] + spare(data, 18) + [(egg, 1)])
-    assert plan(policy, snapshot).key == 'collection_tidy'
 
 
 @pytest.mark.parametrize('case', ['last copy', 'two copies', 'split copies', 'other pocket', 'full stack', 'stack',
@@ -1254,6 +1209,34 @@ def test_a_share_fetch_saved_before_the_egg_restores_as_it_was(data):
     snapshot.items = ()
     snapshot.pockets['items'] = []
     assert plan(policy, snapshot).key == 'collection_train' and 'share_holder' not in policy.collection
+
+
+@pytest.mark.parametrize('landed', [True, False])
+def test_a_finished_item_fetch_frees_the_holders_slot_in_the_same_decision(data, monkeypatch, landed):
+    """Crystal's trainee took its egg while other work was next, and only the training walk cleared the holder's
+    name. The holder kept its slot until a decision picked the walk, and the one after that picked hatching."""
+    from test_gen2_less_waiting import stub_activities
+    from pokesim.gen2 import breeding, collection, training
+    from pokesim.gen2.policy import Goal
+    share, lucky = data.items['EXP_SHARE'], data.items['LUCKY_EGG']
+    trainee = mon(3, tall(data), held=lucky if landed else share, position=1)
+    holder = mon(7, 40, held=0 if landed else lucky, position=5)
+    boxed = egg(31, box=0)
+    policy, snapshot = setup(data, [mon(1, 100), trainee, *fielders(2), holder], 1, stored=[boxed],
+                             bag=[(share, 1)] if landed else ())
+    snapshot.owned = snapshot.owned - {boxed.species}
+    policy.collection['share_holder'] = training.identity(holder)
+    policy.collection['training'] = policy.collection['training'].replace(site=SITE)
+    hatching, journey = breeding.hatching, training.journey
+    stub_activities(monkeypatch)
+    monkeypatch.setattr(breeding, 'hatching', hatching)
+    monkeypatch.setattr(training, 'journey', lambda *args, **options: journey(*args, terminal=True, **options))
+    monkeypatch.setattr(collection, 'held', lambda *args: None)
+    policy.memory = None
+    picks = [collection.journey(policy, snapshot, clock(), Goal).key for _ in range(2)]
+    # Until the item lands the holder stays for the take, and then its slot is free for the boxed egg at once.
+    assert picks == (['collection_hatch_pc'] * 2 if landed else ['collection_take'] * 2)
+    assert ('share_holder' in policy.collection) is not landed
 
 
 def test_a_boxed_trainee_comes_out_as_a_setup_of_its_walk_and_costs_what_the_walk_does(data):

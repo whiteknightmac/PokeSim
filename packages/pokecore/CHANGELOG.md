@@ -1,5 +1,39 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- `trace.FORMAT` is 2. `trace.Segment` keeps ticks in a row with the same flags and no writes as one
+  `ticks` record. `Trace.read` gives them back as one `tick` record each, with the index and frame
+  each had before, but those records carry no `hash` of their own. This version still reads, verifies
+  and redecides format 1 segments.
+- **Readers need this version for format 2 segments.** pokecore 0.14.3 and older refuse them with
+  `unsupported trace format 2`. A reader that parses the file itself must learn the `ticks` record.
+- A segment cut short by a crash can lose the plain ticks after its last written record.
+- A sink of your own still gets every tick as it happens, unless it sets `tick_runs = True`.
+- `shortcuts.waits.input_wait` looks for the wait loops once per machine and reads the stack in one
+  call. `Memory.cartridge_memo(find)` keeps such an answer for as long as its machine lives.
+
+## 0.14.3
+
+### Added
+
+- `gen2.state.named_dvs(mem)` gives the two DV bytes of the Pokémon on the naming keyboard, from the
+  party slot or the first box slot that `wMonType` names, or None when it cannot be told. `wMonType` is
+  in the memory map of Gold, Silver and Crystal.
+- `gen2.resets.box_gift` takes an optional `special(dvs, nickname)`, which may replace the nickname
+  drawn from `nicknames`. Without it the gift is the same, byte for byte.
+
+## 0.14.2
+
+### Added
+
+- `gen2.type_outcomes(mon, data)` gives the percent of a reference opponent's HP the Pokémon takes per
+  turn against each type in `gen2.reference_types(data)`, and `gen2.type_powers(mon, data)` gives the
+  Battle Power it would have if every opponent were that type. Both are None when `battle_power` is.
+  `battle_power` rates the average of the same outcomes and returns the same numbers as 0.14.1.
+
 ## 0.14.1
 
 ### Fixed

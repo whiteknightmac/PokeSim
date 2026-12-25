@@ -24,36 +24,7 @@
 }
 
 
-/* ---- segmented filter -------------------------------------------------
-   Three mutually exclusive views, set as one recessed slot of keys. The
-   pressed key is raised and lit, and carries aria-pressed. */
-.filters {
-  display: flex;
-  background: var(--well);
-  border: var(--hair) solid var(--rule);
-  box-shadow: var(--well-inset);
-}
-.filters button {
-  min-height: 40px;
-  padding: 0 var(--s4);
-  background: none;
-  border: 0;
-  border-left: var(--hair) solid var(--rule-faint);
-  font: var(--f-label) / 1 var(--font-mono);
-  letter-spacing: var(--track-micro);
-  text-transform: uppercase;
-  color: var(--ink-2);
-  cursor: pointer;
-  transition: background var(--t), color var(--t);
-}
-.filters button:first-child { border-left: 0; }
-.filters button:hover { color: var(--ink); }
-.filters button[aria-pressed="true"] {
-  background: var(--panel);
-  color: var(--signal);
-  box-shadow: var(--key-inset), inset 0 -3px 0 var(--signal);
-}
-
+/* The filter keys (.filters) live in panel.css, shared with the Library and Stats page switches. */
 .journal-top { margin-bottom: var(--s3); }
 
 
@@ -379,8 +350,6 @@
 @media (max-width: 640px) {
   .progress-row { grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
   .journal-top { flex-wrap: wrap; padding-block: var(--s2); }
-  .filters { width: 100%; }
-  .filters button { flex: 1 1 0; min-height: 44px; padding: 0 var(--s2); }
 
   .event-card {
     grid-template-columns: minmax(0, 1fr);
@@ -433,46 +402,10 @@
   .entry-frame:empty { width: 100%; }
 }
 
-@media (max-width: 400px) {
-  .filters button { padding: 0 var(--s1); letter-spacing: 0.04em; white-space: nowrap; }
+@media (forced-colors: active) {
+  .log, .entry-sheet { border: 1px solid CanvasText; box-shadow: none; }
 }
 
-@media (forced-colors: active) {
-  .log, .entry-sheet, .filters { border: 1px solid CanvasText; box-shadow: none; }
-  .filters button[aria-pressed="true"] { outline: 2px solid Highlight; outline-offset: -2px; }
-}
-
-/* Journal subpages use the same panel keys as the main navigation. */
-.journal-pages { display: grid }
-.journal-pages { grid-template-columns: repeat(3, minmax(0, 1fr)) }
-.journal-pages { width: min(100%, 440px) }
-.journal-pages { margin-bottom: var(--s5) }
-.journal-pages { background: var(--panel-2) }
-.journal-pages { border: var(--hair) solid var(--rule) }
-.journal-pages { box-shadow: var(--key-inset) }
-.journal-pages a { display: flex }
-.journal-pages a { align-items: center }
-.journal-pages a { justify-content: center }
-.journal-pages a { min-height: 48px }
-.journal-pages a { padding: var(--s2) var(--s4) }
-.journal-pages a { font: var(--f-legend) / 1 var(--font-panel) }
-.journal-pages a { letter-spacing: var(--track-legend) }
-.journal-pages a { text-transform: uppercase }
-.journal-pages a { color: var(--ink-2) }
-.journal-pages a { text-decoration: none }
-.journal-pages a { transition: background var(--t), color var(--t) }
-.journal-pages a + a { border-left: var(--hair) solid var(--rule) }
-.journal-pages a:hover { background: var(--panel) }
-.journal-pages a:hover { color: var(--ink) }
-.journal-pages a[aria-current="page"] { background: var(--well) }
-.journal-pages a[aria-current="page"] { color: var(--ink) }
-.journal-pages a[aria-current="page"] { box-shadow: var(--well-inset), inset 0 -3px 0 var(--signal) }
-.journal-pages a:focus-visible { outline-offset: -4px }
-@media (forced-colors: active) {
-  .journal-pages { border-color: CanvasText }
-  .journal-pages a[aria-current="page"] { outline: 2px solid Highlight }
-  .journal-pages a[aria-current="page"] { outline-offset: -4px }
-}
 .statistics-section { margin-block: var(--s5) }
 /* A footnote under a panel gets a little air instead of touching its border. */
 .statistics-section > .note { margin-top: var(--s2) }
@@ -759,11 +692,6 @@
 
 .stats-overview .readout--missing, .stats-recent .readout--missing, .stats-activity .readout--missing, #collection-details .readout--missing { font: 16px / 1.4 var(--font-text) }
 .stats-overview .readout--missing, .stats-recent .readout--missing, .stats-activity .readout--missing, #collection-details .readout--missing { overflow-wrap: normal }
-
-@media (max-width: 640px) {
-  [aria-label="Stats pages"] a { padding: var(--s3) var(--s2) }
-  [aria-label="Stats pages"] a { font-size: 12px }
-}
 
 /* A wrapped figure such as "2,963h 22m" stacked its lines on top of each
    other. Figures stay on one line and step down a size on a phone instead. */

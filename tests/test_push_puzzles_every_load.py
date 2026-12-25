@@ -6,14 +6,12 @@ can be pushed from asks for no push, or for the floor reset where the policy has
 every push sequence found no flag that a pocket entry can set.
 """
 import itertools
-import os
 from dataclasses import replace
 from types import SimpleNamespace
 
 import pytest
 
 from pokesim.gen2 import quests, ruins
-from pokesim.gen2.data import GameData
 from pokesim.gen2.navigation import DIRS as GEN2_DIRS
 from pokesim.gen2.policy.state import Goal
 from pokesim.gen2.policy.story import BLACKTHORN_GYM_HOLES, CIANWOOD_GYM_PUSHES, ICE_PATH_HOLES, StoryPart
@@ -154,14 +152,6 @@ def test_each_switch_floor_sets_every_switch_its_entry_reaches(name):
     assert wrong == []
 
 
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def real_data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
-
-
 def blockers(data, entry, done):
     """Squares of the floor's people and other fixed objects, without the ones a set flag hides."""
     return [(obj['x'], obj['y']) for obj in entry['objects']
@@ -295,6 +285,17 @@ def test_the_union_cave_passage_opens_from_its_push_square(real_data):
         player, pushes = push(real_data, entry, player, positions, goal), pushes + 1
         goal = ruins.journey(policy, snapshot, Goal)
     assert pushes and goal.key == 'alph_omanyte'
+
+
+def test_the_union_cave_goal_writes_nothing_on_the_map(real_data):
+    """The goal list asks for the goal without a decision, so asking must leave the known objects alone."""
+    cave = real_data.map_ids['UNION_CAVE_B1F']
+    policy = SimpleNamespace(data=real_data, nav=SimpleNamespace(objects={}))
+    seen = boulders(real_data, real_data.maps[cave])
+    snapshot = SimpleNamespace(map=cave, objects=[(index, x + 1, y) for index, (x, y) in seen.items()],
+                               event=lambda name: 'OMANYTE' not in name)
+    assert ruins.journey(policy, snapshot, Goal).key == 'push_alph_passage'
+    assert policy.nav.objects == {}
 
 
 @pytest.mark.parametrize('leaving', [(7, 11), (17, 15)])

@@ -6,9 +6,10 @@ from .menus import ChangeBox, Give, PutAway, Release, Remedy, Storage, StoreOne,
 from pokecore.gen2.ram import calculated_stats, experience_at
 from pokecore.identity import family
 from ..planning.stance import TRAIN
+from ..progress_events import Choice
 from ..stalls import ended
 from .facts import facts
-from .ledger import fight_room, fighter, fits, kept_item, make_room, members_room, quantity, room, tidy_goal
+from .ledger import LEAD_LAG, fight_room, fighter, fits, kept_item, make_room, members_room, quantity, room, tidy_goal
 from .standdown import (TRAINING_DECISIONS, egg_key, exhausted, forget, kind_key, lead_key, monitor, project_scope,
                         rung_key, site_key, spend, stand_down, standing_down, train_key)
 from . import kinds
@@ -111,14 +112,14 @@ def walk_points(policy, snapshot, mid):
         # Nothing can be judged until the player lands, so every tile counts for now. A Crystal run judged
         # from a ledge jump outside the Silver Cave, ended training and stood down one trainee after another.
         return points
-    if snapshot.map == mid:
-        wanted = regions.memberships(mid, (snapshot.x, snapshot.y), cut, surf, arrive=True)
-    else:
-        route = regions.route(snapshot, mid, [point[:2] for point in points], cut=cut, surf=surf)
-        if not route:
-            return []
-        wanted = {route[-1][1][1]}
-    return [point for point in points if wanted & regions.memberships(mid, point[:2], cut, surf)]
+    def within(wanted):
+        return [point for point in points if wanted & regions.memberships(mid, point[:2], cut, surf)]
+    if snapshot.map == mid and (here := within(regions.memberships(mid, (snapshot.x, snapshot.y), cut, surf, arrive=True))):
+        return here
+    # Ground without a tile of its own, such as the shelf by the ladder in the first Silver Cave room, trains
+    # where the walk off it ends. A Silver run on that shelf waited for a map that had long loaded.
+    route = regions.route(snapshot, mid, [point[:2] for point in points], cut=cut, surf=surf)
+    return within({route[-1][1][1]}) if route else []
 
 
 def site(policy, snapshot, project, mon):
@@ -183,32 +184,6 @@ def trainee_index(policy, snapshot):
         return None
     mon = find((mon for mon in snapshot.party if not mon.egg), project['identity'], project.get('species'))
     return None if mon is None else snapshot.party.index(mon)
-
-
-def training_slot(policy, snapshot):
-    """The party slot of the Pokémon training now, for the pages, or None: another goal runs (kinds.running), no
-    training project is set or the trainee waits in the PC."""
-    rules, _ = kinds.running(policy.collection)
-    if rules is None or rules.kind not in (kinds.TRAINING.kind, kinds.TERMINAL.kind, kinds.ACTIVITIES['train'].kind):
-        return None
-    return trainee_index(policy, snapshot)
-
-
-def training_goal(policy, snapshot, slot):
-    """The level the Pokémon in party ``slot`` (training_slot) trains to, for the pages, or None: none trains,
-    or it trains for an item or a friendship evolution, which no level names. An evolution by level comes at
-    its level, or at the next level up for a trainee already past it, as projects counts it."""
-    if slot is None:
-        return None
-    project = policy.collection.get('training')
-    if not project or project.get('item'):
-        return None
-    if project.get('terminal'):
-        return project.get('level_goal', 100)
-    level = snapshot.party[slot].level
-    evo = next((evo for evo in policy.data.species[snapshot.party[slot].species]['evolutions']
-                if evo['species'] == project.get('target')), None)
-    return max(level + 1, int(evo['requirements'][0])) if evo and evo['method'] in {'level', 'stat'} else None
 
 
 def trainee_slot(policy, snapshot):
@@ -344,6 +319,29 @@ def holder_out(policy, snapshot):
     state = policy.collection
     wanted = state.get('share_holder')
     return bool(wanted and state.get('training')) and any(identity(row) == wanted for row in snapshot.party)
+
+
+def item_elsewhere(data, snapshot, mon, item):
+    """The party slot that must hand something over before ``mon`` walks with ``item``, or None: another holder of
+    it, or of the Exp. Share while ``mon`` holds the Lucky Egg, since the share would take half of each battle."""
+    moving = {item, data.items['EXP_SHARE']}
+    return next((i for i, row in enumerate(snapshot.party) if row is not mon and row.held_item in moving), None)
+
+
+def note_item(policy, snapshot):
+    """Forget the holder named for the trainee's item (share_holder) once the trainee holds it, whichever work is
+    picked. Only the walk did, so while other work ran the holder kept a party slot the eggs could have, and the
+    first decision that picked the walk freed it and lost the next one to hatching."""
+    state = policy.collection
+    project = state.get('training')
+    if not project or not state.get('share_holder'):
+        return
+    mon = find(snapshot.party, project['identity'], project.get('species'))
+    if mon is None:
+        return
+    item = held_wanted(policy, snapshot, project, mon)
+    if mon.held_item == item and item_elsewhere(policy.data, snapshot, mon, item) is None:
+        state.pop('share_holder')
 
 
 def giving(policy, snapshot):
@@ -496,9 +494,9 @@ def training_lead(policy, snapshot):
 
 def level_lead_slot(party):
     """The slot the level reorder (Policy.level_lead) moves to the front, the highest-level Pokémon once
-    the lead is more than 5 levels behind it, or None when the lead keeps its place."""
+    the lead is more than LEAD_LAG levels behind it, or None when the lead keeps its place."""
     strongest = max((i for i, mon in enumerate(party) if not mon.egg), key=lambda i: party[i].level, default=0)
-    return strongest if strongest and party[strongest].level > party[0].level + 5 else None
+    return strongest if strongest and party[strongest].level > party[0].level + LEAD_LAG else None
 
 
 def happiness_levels(friendship):
@@ -745,6 +743,11 @@ def journey(policy, snapshot, mem, Goal, *, terminal=False, hatch=True):
         return pc_step(f'Prepare {mon.name} for training')
     if project['item']:
         return Goal('collection_evolve_item', f'Evolve {mon.name}', data.maps[snapshot.map]['constant'], snapshot.x, snapshot.y)
+    # What the walks below train and to which level, for the Stats page. An evolution by level comes at its level,
+    # or at the next level up for a trainee already past it, as projects counts it. Friendship names no level.
+    level = (project.get('level_goal', 100) if project.get('terminal')
+             else max(mon.level + 1, int(evo['requirements'][0])) if evo and evo['method'] in {'level', 'stat'} else None)
+    choice = Choice(mon, next(i for i, row in enumerate(snapshot.party) if row is mon), level)
     # The walk below runs on ``place``, so the item is the one its lead calls for there.
     item = held_wanted(policy, snapshot, project, mon, place)
     blocked = share_room(data, snapshot, mon, item)
@@ -760,11 +763,9 @@ def journey(policy, snapshot, mem, Goal, *, terminal=False, hatch=True):
         # it in front and switches it out on the first turn of a battle it cannot win, which still splits the
         # experience with it. A trainee tall enough for the egg leads alone and needs no share, so it goes on.
         target = 'level ' + str(project.get('level_goal', 100)) if project.get('terminal') else data.species[project['target']]['name']
-        return walk_goal(policy, snapshot, Goal, lambda: f'Train {mon.name} toward {target} in the lead', **spot)
-    # With the Lucky Egg on the trainee, a partner holding the share would take half of each battle, so the
-    # share goes to the bag. A new trainee takes the egg from the one before.
-    moving = (item, share) if item != share else (share,)
-    other = next((i for i, row in enumerate(snapshot.party) if row is not mon and row.held_item in moving), None)
+        return walk_goal(policy, snapshot, Goal, lambda: f'Train {mon.name} toward {target} in the lead', choice=choice, **spot)
+    # A new trainee takes the egg from the one before.
+    other = item_elsewhere(data, snapshot, mon, item)
     if mon.held_item != item or other is not None:
         name = data.item_names.get(item, 'the item')
         if other is not None:
@@ -792,11 +793,13 @@ def journey(policy, snapshot, mem, Goal, *, terminal=False, hatch=True):
         return Goal('collection_equip', f'Give {name} to {mon.name}', data.maps[snapshot.map]['constant'], snapshot.x, snapshot.y)
     state.pop('share_holder', None)
     target = 'level ' + str(project.get('level_goal', 100)) if project.get('terminal') else data.species[project['target']]['name']
-    return walk_goal(policy, snapshot, Goal, lambda: f'Train {mon.name} toward {target}', **spot)
+    return walk_goal(policy, snapshot, Goal, lambda: f'Train {mon.name} toward {target}', choice=choice, **spot)
 
 
-def walk_goal(policy, snapshot, Goal, label, *, map_name=SITE):
+def walk_goal(policy, snapshot, Goal, label, *, map_name=SITE, choice=None):
     """Walk encounter tiles, which trains the party and counts carried eggs down.
+
+    ``choice`` is the Pokémon the walk trains (progress_events.Choice), or None for a walk that only hatches an egg.
 
     ``label`` names the walk once the grass is known. None when no encounter tile of the map can be reached.
     The walk owns the lead (Goal.lead), so the trainee or a member that can fight the map leads it
@@ -809,7 +812,7 @@ def walk_goal(policy, snapshot, Goal, label, *, map_name=SITE):
         return None
     if not points:
         return Goal('collection_train', 'Wait for the training map to finish loading',
-                    data.maps[snapshot.map]['constant'], snapshot.x, snapshot.y, lead='train')
+                    data.maps[snapshot.map]['constant'], snapshot.x, snapshot.y, lead='train', choice=choice)
     if snapshot.map == mid:
         candidates = [(policy.nav.local(snapshot, [point[:2]], policy.memory), point) for point in points
                       if 0 < abs(point[0] - snapshot.x) + abs(point[1] - snapshot.y) <= 3]
@@ -821,7 +824,7 @@ def walk_goal(policy, snapshot, Goal, label, *, map_name=SITE):
             x, y, _ = points[0]
     else:
         x, y = (9, 31) if map_name == 'SILVER_CAVE_ROOM_1' else points[0][:2]
-    return Goal('collection_train', label(), map_name, x, y, kind=TRAIN, lead='train')
+    return Goal('collection_train', label(), map_name, x, y, kind=TRAIN, lead='train', choice=choice)
 
 
 def tidy_tasks(state, snapshot, item, count):
@@ -913,17 +916,19 @@ def arrive(policy, snapshot):
                     state.pop('share_holder', None)
                     return 'b'
                 return 'a'
-            from .breeding import carried, hatch_store
-            from .field_keep import fetched, field_keep
+            from .breeding import hatch_store, put_away_rank
+            from .field_keep import fetched
             # An egg only hatches in the party, so only a member that keeps a field move stays ahead of it,
             # and an egg brought out to hatch goes back only when it is far from hatching and nothing else
             # can (hatch_walk). The trainee stays too, or fetching its Exp. Share would send it to the PC.
             keep, owned, party = (project['identity'], wanted), fetched(snapshot), snapshot.party
             slot = hatch_store(policy, snapshot)
             if slot is None:
-                slot = min(range(1, 6), key=lambda i: (carried(policy, snapshot, party[i]), identity(party[i]) in keep,
-                                                       field_keep(data, party, party[i], owned), party[i].egg,
-                                                       party[i].held_item == data.items['EXP_SHARE'], party[i].level))
+                def order(i):
+                    claimed, *rest = put_away_rank(policy, snapshot, party, party[i], owned)
+                    return (claimed, identity(party[i]) in keep, *rest, party[i].egg,
+                            party[i].held_item == data.items['EXP_SHARE'], party[i].level)
+                slot = min(range(1, 6), key=order)
             policy.menu = Storage('DEPOSIT', slot, 6)
         elif snapshot.active_box != mon.box:
             policy.menu = ChangeBox(mon.box)

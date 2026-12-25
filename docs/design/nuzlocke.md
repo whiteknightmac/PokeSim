@@ -35,7 +35,7 @@ The core rules are always on in the mode:
 
 1. **A fainted Pokémon is dead.** It is never sent into battle, trained, traded or withdrawn again, and it goes to the dead box at the next PC. A Center still heals it, but the ledger keeps it dead by its identity (trainer ID, DVs and species, as `mon_identity` builds it).
 2. **First encounter per area.** The first wild battle in an area spends that area, whatever comes of it: a catch, a flee, a knockout or a loss. Areas met before the first Poké Ball is in the bag stay open.
-3. **Every catch gets a nickname.** The `nicknames` setting is forced on and covers the starter, gifts and trades too (`nicknames.configured_pool`, `pokesim/nicknames.py:149`). Create refuses a run whose name pool is empty.
+3. **Every catch gets a nickname.** The `nicknames` setting is forced on and covers the starter, gifts and trades too (`nicknames.configured_pool`, `pokesim/nicknames.py:160`). Create refuses a run whose name pool is empty.
 
 An area is a place named on the town map, so Mt. Moon's three floors are one area. Fishing, surfing and grass in one area share its one encounter.
 
@@ -80,7 +80,7 @@ One adventure setting, `nuzlocke`, holds the preset and the options, for example
 
 1. `validate_adventure_settings` checks it (`app/manager.py:188-244`) and the create form offers it (`web/static/library.js:939-1021`).
 2. `SimulationSettings` carries it to the worker as `config.NUZLOCKE` (`runtime/settings.py:40`). It is not a play setting, and PATCH refuses it once the adventure has played a frame.
-3. Every save manifest (`runtime/manifest.py:14-43`) and every trace header (`runtime/trace.py:252`) stamps it, so a replay plays by the same rules.
+3. Every save manifest (`runtime/manifest.py:14-43`) stamps it, and every trace segment links or carries one (`Tracer.begin` in `runtime/trace.py`), so a replay plays by the same rules.
 4. The coordinator's trade gates (`app/coordinator.py:700-702`, `:1186-1194`) read it for choice 2.
 
 ### 3.2 The ledger

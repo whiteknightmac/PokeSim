@@ -196,6 +196,21 @@ def _traded_mon(side):
             'level': struct[boxes.LEVEL], 'trainer': trainer}
 
 
+def arrived(mon, data, describe):
+    """The Pokémon ``mon`` arrived as. A trade evolution changes its species after the other side sent it.
+
+    ``describe(species)`` gives the fields a species sets. A Pokémon without a nickname is renamed too.
+    """
+    evidence = data.get('result', {}).get('evidence', {})
+    species = evidence.get('received_species')
+    if not mon or not species or species == mon['species']:
+        return mon
+    mon = {**mon, 'species': species, **describe(species)}
+    if evidence.get('default_name_evolved'):
+        mon['nick'] = mon['name'].upper()
+    return mon
+
+
 def _trade_story(record):
     """A journal entry that says what crossed the cable, falling back to the old wording."""
     generic = ('Cable Club trade completed',
@@ -653,10 +668,11 @@ class Participant:
             converted = convert({key: bytes.fromhex(value) for key, value in data['incoming'].items()}, 1, game_data)
             data = {**data, 'incoming': {key: value.hex() for key, value in converted.items()},
                     'incoming_league_record': league}
-            record['incoming_display'] = _traded_mon(data['incoming'])
+        from ..ram import SPECIES_NAMES, decode_text
+        record['incoming_display'] = arrived(_traded_mon(data['incoming']), data,
+                                             lambda species: {'name': SPECIES_NAMES[species].title()})
         incoming_mon = individual_data(bytes.fromhex(data['incoming']['struct']))
         incoming_mon['species'] = bytes.fromhex(data['incoming']['struct'])[0]
-        from ..ram import decode_text
         incoming_mon['nick'] = decode_text(bytes.fromhex(data['incoming']['nickname']))
         incoming_key = identity(incoming_mon)
         record['incoming_league_record'] = validate(data.get('incoming_league_record'), incoming_key, incoming_mon)
@@ -759,7 +775,8 @@ class Participant:
         record.update(decision='ABORT', phase='aborting')
         _save(self.store, record)
         if getattr(self.emu, 'generation', 1) == 2:
-            cancel = lambda emu, tid: None
+            # A release this preparation has open goes back to the policy, which backs it out.
+            cancel = lambda emu, tid: emu.preparation and emu.preparation.hand_back()
         else:
             from .preparation import cancel
         hold = self.store.get('trade_hold')
@@ -772,10 +789,12 @@ class Participant:
         if preparation and preparation.get('id') == tid:
             cancel(self.emu, tid)
             self.store.set('interaction_preparation', None)
-        self.emu.preparation = None
-        self.emu.paused = record.get('was_paused', False)
-        self.emu.manual_mode = record.get('was_manual', False)
-        self.emu.policy.on_restore()
+        # Another exchange's preparation that runs now goes on as it is.
+        if not (self.emu.preparation and preparation and preparation.get('id') != tid):
+            self.emu.preparation = None
+            self.emu.paused = record.get('was_paused', False)
+            self.emu.manual_mode = record.get('was_manual', False)
+            self.emu.policy.on_restore()
         record['phase'] = 'aborted'
         # Like a release: the snapshot is only ever promoted by a commit.
         record.pop('source_metadata', None)

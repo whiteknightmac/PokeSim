@@ -14,7 +14,7 @@ from ..pcvalue import RARITY_STEP
 from ..planning.goals import GoalRun, Rules
 from ..stalls import ended
 from . import postgame as pg
-from .ledger import hunt_balls
+from .ledger import no_ball
 from .standdown import forget, forget_hunt, hunt_key, standing_down, train_key
 
 
@@ -22,6 +22,8 @@ class Kind(Rules):
     """A Gen II goal kind's rules."""
     # The tier progress_events files the goal's rows under.
     tier = ''
+    # What a hunt of the kind looks for: 'catch', a 'better' copy or a 'shiny' (standdown.hunt).
+    aim = 'catch'
     # A Gen II record names no kind of its own, and a hunt target's ``method`` is its encounter method,
     # a param like any other.
     spec_fields = frozenset()
@@ -112,7 +114,7 @@ class Activity(Kind):
         return False
 
     def done(self, policy, snapshot, activity, current_time):
-        if policy.no_room(snapshot) or not snapshot.can_catch or hunt_balls(policy, snapshot) < 1:
+        if policy.no_room(snapshot) or not snapshot.can_catch or no_ball(policy, snapshot, activity.get('species')):
             return True
         from .collection import matching_time
         if not matching_time(activity['row']['time'], current_time):
@@ -147,6 +149,7 @@ class Activity(Kind):
 class Quality(Activity):
     """A better-DV hunt, which ends at its first better copy of its species."""
     kind = 'postgame.quality'
+    aim = 'better'
     # The chance and F its price wrote when it was picked (postgame.choose) are run fields too.
     run = Activity.run | {'seen', 'caught', 'better', 'counted', 'tail', 'hunt_chance', 'hunt_F'}
 
@@ -195,6 +198,7 @@ class Quality(Activity):
 class Shiny(Activity):
     """A shiny session on one grass map, which runs until it meets a shiny or stalls."""
     kind = 'postgame.shiny'
+    aim = 'shiny'
     run = Activity.run | {'encounters', 'in_battle', 'asked', 'counted'}
 
     def search_row(self, activity):
@@ -264,8 +268,9 @@ class Marathon(Activity):
     def observe(self, policy, snapshot, activity):
         from . import marathon
         marathon.observe(policy, snapshot, activity)
-        # The race ends here even while other work holds the plan, so it never outruns its budget.
-        if snapshot.valid and marathon.done(policy, snapshot, activity):
+        # The race ends here even while other work holds the plan, so it never outruns its budget. Only here does
+        # a leg with no route end it, since a survey asks done() too and must leave the race alone.
+        if snapshot.valid and (marathon.done(policy, snapshot, activity) or marathon.no_way(policy, activity)):
             pg.finish(policy)
 
     def done(self, policy, snapshot, activity, current_time):

@@ -6,7 +6,7 @@ clock, carry over.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import ClassVar
 
 from pokecore.gen1 import W_FACING
@@ -16,6 +16,7 @@ from ..planning.errand import Errand
 from ..planning.ledger import PP
 from ..planning.stance import TRAIN
 from ..ground_items import goal_ball
+from ..progress_events import Choice
 from ..runtime.supervision import CHAT_REST, DETOUR_REST, LOOK_AROUND, PARTNER_TRAINING
 from ..strategy_data import WORLD
 from .battle import needs_healing
@@ -41,11 +42,14 @@ class Heal(Errand):
     ``latched`` holds the heal from the step the party needs one until it is whole again, so a heal once
     started is finished. ``pp`` says the heal is for spent PP, which the journal notes once the nurse is
     done. ``before_boss`` says the boss check sends the party to heal before the boss, which holds the heal
-    until a later check says otherwise. The nurse's talk is the usual arrival at a person."""
+    until a later check says otherwise. ``center`` is the tile before the nurse the walk goes to, kept while
+    it stays reachable so the trip does not switch halfway. The nurse's talk is the usual arrival at a
+    person."""
     key: ClassVar[str] = 'heal'
     latched: bool = False
     pp: bool = False
     before_boss: bool = False
+    center: tuple | None = None
 
     def update(self, policy, snapshot):
         """Hold the heal while the party needs one, and end it once the party is whole."""
@@ -66,7 +70,14 @@ class Heal(Errand):
             self.latched = True
 
     def offer(self, policy, snapshot):
-        return (healing_goal(snapshot), None) if self.latched else (None, None)
+        if not self.latched:
+            self.center = None
+            return None, None
+        goal = healing_goal(snapshot)
+        if self.center in goal.targets and policy.nav.still_reaches(snapshot, self.center):
+            return replace(goal, targets=(self.center,)), None
+        self.center = None
+        return goal, None
 
 
 @dataclass
@@ -200,10 +211,10 @@ class Detour(Errand):
         grass = tuple((s.map, x, y) for y, row in enumerate(w.get('tiles', [])) for x, tile in enumerate(row)
                       if tile == grass_tile and abs(x - s.x) + abs(y - s.y) <= 8)
         if trainee is not None and grass and policy.clock >= self.development_cooldown:
-            goal = Goal('train_partner', 'Give a promising partner some experience',
-                        f'Train {s.party[trainee].nick or s.party[trainee].name} in nearby manageable encounters', grass,
-                        kind=TRAIN)
             mon = s.party[trainee]
+            goal = Goal('train_partner', 'Give a promising partner some experience',
+                        f'Train {mon.nick or mon.name} in nearby manageable encounters', grass,
+                        kind=TRAIN, choice=Choice(mon, trainee, mon.level + 1))
             self.development = {'partner': (mon.species, mon.nick, mon.dvs), 'level': mon.level,
                                 'experience': mon.experience, 'since': s.frame}
             self.development_cooldown = PARTNER_TRAINING.until(policy.clock)

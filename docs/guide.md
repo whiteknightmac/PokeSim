@@ -318,6 +318,13 @@ nicknames fit the ten-character limit. Choices avoid repeats until their pool ru
 The adventure's seed makes the name sequence repeatable, and naming state is included in policy saves.
 Existing names are kept when resuming a game. Player and rival names are chosen on a new run.
 
+A new Pokémon with a shiny or perfect badge gets a name that shows it, such as SHINYFROG or
+FROGPRIME. The name joins a marker word to a word from the pool. The Library's Nickname pool
+holds four editable lists of marker words. Rewards placed in a box follow the same rule.
+Starters and gifts from people in Red, Blue and Yellow keep normal names, because the bot
+cannot be sure of their DVs at the naming screen. If both lists for a kind are empty, those
+Pokémon get normal names too.
+
 Each adventure has a Nicknames switch in its settings, on by default. Off, the bot answers
 NO at every nickname prompt and new Pokémon keep their species names. League rewards and
 gifts placed in a box keep their species names too. Player and rival naming is not affected.
@@ -621,4 +628,4 @@ Upgrades recover old counts from saved Hall of Fame parties and uniquely matched
 
 After becoming Champion, training projects aim for level 100 and favor eligible Pokémon within five levels of the highest unfinished partner. Training takes a larger share of postgame projects, with breaks for collecting, exploration, League rewards, and urgent supplies. Productive training can return to the same individual after a bounded session, while stalled projects retain their normal timeout and retry safeguards.
 
-Individually identifiable duplicates can train even when another member of their evolution family is owned. Pokémon already at level 100 are excluded. When preparing a boxed trainee, the party prefers to deposit a level-100 reserve while keeping a strong battler and required field moves. A trainee with a safe, effective attack stays in battle rather than switching merely for a stronger matchup. Healing and emergency switches still take priority.
+Individually identifiable duplicates can train even when another member of their evolution family is owned. In Red, Blue and Yellow, a copy the PC would release once raised is not trained, and the Day Care follows the same rule. Pokémon already at level 100 are excluded. When preparing a boxed trainee, the party prefers to deposit a level-100 reserve while keeping a strong battler and required field moves. A trainee with a safe, effective attack stays in battle rather than switching merely for a stronger matchup. Healing and emergency switches still take priority.

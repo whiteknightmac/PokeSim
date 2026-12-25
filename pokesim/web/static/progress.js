@@ -44,19 +44,22 @@
   function describe(rows, until, seriesList = series()) {
     const start = rows[0].ts
     return seriesList.map((series) => {
-      const values = rows.map((row) => row[series.key]).filter((value) => value != null)
+      const all = rows.map((row) => row[series.key])
+      const values = all.filter((value) => value != null)
+      // The line starts at its first recorded value, so only a value missing after it leaves a gap.
+      const gaps = all.slice(all.indexOf(values[0])).length > values.length
       const first = values[0] ?? null
       const last = values.at(-1) ?? null
-      let max = series.max || values.reduce((best, value) => Math.max(best, value), 1)
+      const low = values.reduce((best, value) => Math.min(best, value), first)
+      const high = values.reduce((best, value) => Math.max(best, value), first)
+      let max = series.max || Math.max(high, 1)
       let min = 0
       if (series.zoom && values.length) {
-        const low = values.reduce((best, value) => Math.min(best, value), values[0])
-        const high = values.reduce((best, value) => Math.max(best, value), values[0])
         const padding = Math.max(1, (high - low) * 0.1)
         min = Math.max(0, low - padding)
         max = Math.min(series.max || Infinity, high + padding)
       }
-      return {...series, min, available: values.length > 0, first, last, max, fixed: Boolean(series.max), path: stepPath(rows, series.key, start, until, max, min)}
+      return {...series, min, available: values.length > 0, gaps, first, last, low, high, max, fixed: Boolean(series.max), path: stepPath(rows, series.key, start, until, max, min)}
     })
   }
 
@@ -68,6 +71,14 @@
     return `Since ${day(rows[0].ts)}, ${days} ${days === 1 ? 'day' : 'days'}`
   }
 
+  // A chart line in words: where it starts and ends, how far it went when that is further than either, and whether it breaks.
+  function summary({label, available, gaps, first, last, low, high}) {
+    if (!available) return `${label}: not recorded`
+    if (low === high) return `${label}: ${number(last)}${gaps ? ', with gaps' : ' throughout'}`
+    const beyond = low < Math.min(first, last) || high > Math.max(first, last)
+    return `${label}: from ${number(first)} to ${number(last)}${beyond ? `, between ${number(low)} and ${number(high)}` : ''}${gaps ? ', with gaps' : ''}`
+  }
+
   // One chart row: the newest value, its change since the first record, and the line. `current` is
   // the value right now when the page has one, which can be unknown even when history is not.
   function row(series, current = series.last) {
@@ -76,12 +87,9 @@
     const value = known ? `${number(current)}${series.fixed ? `<span class="unit">/${series.max}</span>` : unit}` : 'Not recorded'
     const delta = known && series.first != null ? current - series.first : null
     const change = delta == null ? '' : `<span class="note">${delta > 0 ? '+' : ''}${number(delta)}${series.deltaUnit || unit} since first record</span>`
-    const summary = !series.available ? `${series.label}: not recorded`
-      : series.first === series.last ? `${series.label}: ${number(series.last)} throughout`
-        : `${series.label}: from ${number(series.first)} to ${number(series.last)}`
     const scale = series.available ? `<span class="trend-scale micro">${number(series.min)} to ${number(series.max)}${unit}</span>` : ''
-    return `<div class="progress-row progress-${esc(series.key)}"><div class="progress-label"><span class="micro">${esc(series.label)}</span><strong class="readout${known ? '' : ' readout--missing'}">${value}</strong>${change}</div><div class="trend">${scale}<svg class="progress-chart" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" role="img" aria-label="${esc(summary)}"><path d="${series.path}" vector-effect="non-scaling-stroke"></path></svg></div></div>`
+    return `<div class="progress-row progress-${esc(series.key)}"><div class="progress-label"><span class="micro">${esc(series.label)}</span><strong class="readout${known ? '' : ' readout--missing'}">${value}</strong>${change}</div><div class="trend">${scale}<svg class="progress-chart" viewBox="0 0 ${WIDTH} ${HEIGHT}" preserveAspectRatio="none" role="img" aria-label="${esc(summary(series))}"><path d="${series.path}" vector-effect="non-scaling-stroke"></path></svg></div></div>`
   }
 
-  globalThis.Progress = {stepPath, describe, row, span, series, WIDTH, HEIGHT}
+  globalThis.Progress = {stepPath, describe, summary, row, span, series, WIDTH, HEIGHT}
 })()

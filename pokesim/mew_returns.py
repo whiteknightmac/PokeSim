@@ -11,31 +11,35 @@ from .state import kv
 KEY = 'mew-returns-v1'
 
 
+def eligible(store, snapshot):
+    """Whether this game has had its first Mew and a League win, so walking brings the next one."""
+    from .policies.collection import champion
+    return bool(store.read('pokesim-mew-v1') or 151 in snapshot.owned) and champion(snapshot)
+
+
 def observe(store, snapshot):
-    walking = store.get(STEPS) or {}
+    walking = store.read(STEPS) or {}
     if not snapshot.valid or not snapshot.started or not walking.get('available'):
         return
     total = walking.get('total', 0)
     every = getattr(config, 'MEW_RETURN_STEPS', 1000000) if getattr(config, 'MEW_EVENT', False) else 0
-    stored = store.get(KEY)
+    stored = store.read(KEY)
     value = stored
-    initial = bool(store.get('pokesim-mew-v1') or 151 in snapshot.owned)
-    from .policies.collection import champion
-    eligible = initial and champion(snapshot)
+    earned = eligible(store, snapshot)
     if value is None:
-        if not eligible:
+        if not earned:
             return
         value = {'interval': every, 'next_at': total + every, 'armed_after_win': None}
     elif value['interval'] != every:
         value = {**value, 'interval': every, 'next_at': total + every, 'armed_after_win': None}
-    if (every and eligible and value['armed_after_win'] is None and value['next_at'] is not None
+    if (every and earned and value['armed_after_win'] is None and value['next_at'] is not None
             and total >= value['next_at']):
         with store.reading() as db:
             value = {**value, 'armed_after_win': rewards.championship_count(rewards.ledger(db))}
     if value != stored:
         store.set(KEY, value)
     if every and (armed := value['armed_after_win']) is not None:
-        if rewards.championship_count(store.get(rewards.KEY) or {}) > armed:
+        if rewards.championship_count(store.read(rewards.KEY) or {}) > armed:
             earn(store)
 
 
@@ -64,8 +68,8 @@ def deliver(db, number, *, frame, seed, reward_id=None, reasons=''):
 
 
 def status(store):
-    value = store.get(KEY) or {}
-    steps = (store.get(STEPS) or {}).get('total', 0)
+    value = store.read(KEY) or {}
+    steps = (store.read(STEPS) or {}).get('total', 0)
     every = getattr(config, 'MEW_RETURN_STEPS', 1000000)
     enabled = bool(every and getattr(config, 'MEW_EVENT', False))
     with store.reading() as db:

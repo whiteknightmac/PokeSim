@@ -3,7 +3,7 @@
 The menu branch returned after the journey goal was set and before the errand could replace it, so
 the purchases ran under the journey goal and the shop trip split at every menu.
 """
-from tests.test_gen2_battle_start import Cartridge, data, policy_on_route  # noqa: F401
+from tests.test_gen2_battle_start import Cartridge, policy_on_route
 
 from pokesim.gen2.pipeline import Ballot
 from pokesim.gen2.policy import Goal
@@ -37,6 +37,7 @@ def deciding(data, monkeypatch, events=()):
     from pokesim.gen2 import flight
     policy, snapshot, hunt, _ = policy_on_route(data, monkeypatch)
     snapshot.event = lambda name: name in events
+    snapshot.pockets = {'items': (), 'balls': ((data.items['POKE_BALL'], 5),)}
     policy.errand_allowed = lambda snapshot, mem: True
     monkeypatch.setattr(flight, 'shortcut', lambda *args: 'fly')
 

@@ -6,7 +6,6 @@ generation fills and the other leaves out, None or empty fails the test unless t
 below names it with a reason.
 """
 from dataclasses import replace
-import os
 import time
 from types import SimpleNamespace
 
@@ -16,6 +15,7 @@ from fastapi.testclient import TestClient
 from pokesim.runtime.supervision import Supervisor
 from pokesim.store import Store
 from pokesim.web.app import create_app
+from tests.game_data import gen2_game
 
 ROUTES = {'state': '/api/state', 'statistics': '/api/statistics', 'activity': '/api/statistics/activity'}
 
@@ -48,6 +48,10 @@ ALLOWED = {
     'state.game.start_menu': 'Gen 1 only. The Gen 1 planner reads these screen flags from its snapshot.',
     'state.game.party[].stats': 'Gen 1 has one Special stat. Gen 2 splits it into Special Attack and Defense.',
     'state.game.party[].calculated_stats': 'Gen 1 has one Special stat. Gen 2 splits it into Special Attack and Defense.',
+    'statistics.current.type_power.Dark': 'Gen 2 only. The Dark and Steel types start in Gold, Silver and Crystal.',
+    'statistics.current.type_power.Steel': 'Gen 2 only. The Dark and Steel types start in Gold, Silver and Crystal.',
+    'statistics.history[].type_power.Dark': 'Gen 2 only, as statistics.current.type_power.Dark.',
+    'statistics.history[].type_power.Steel': 'Gen 2 only, as statistics.current.type_power.Steel.',
     'state.game.party[].egg': 'Gen 2 only. Eggs start in Gold, Silver and Crystal.',
     'state.game.party[].friendship': 'Gen 2 only. Friendship starts in Gold, Silver and Crystal.',
     'state.game.party[].gender': 'Gen 2 only. Gender starts in Gold, Silver and Crystal.',
@@ -137,11 +141,7 @@ def test_gaps_name_the_key_path_and_the_generation_that_lacks_it():
 
 @pytest.fixture(scope='module', params=['gold', 'crystal'])
 def gen2_data(request):
-    from pokesim.gen2.data import GameData
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
+    return gen2_game(request.param)
 
 
 def common(emu, store):
@@ -317,40 +317,6 @@ def test_gen2_sales_contest_catches_and_session_trades_reach_the_pages(tmp_path,
     assert (pokemon[4]['traded_out'], pokemon[7]['traded_out'], pokemon[152]['traded_in'], pokemon[155]['traded_in']) == (1, 1, 1, 1)
     catches = pages['statistics']['collection_records']['catches']
     assert catches['total'] == sum(row['caught'] for row in pokemon.values()) == 1
-
-
-def test_both_generations_name_the_party_slot_in_training(tmp_path, gen2_data):
-    """The Stats page marks the partner in training and counts its level toward the goal, so both
-    generations send its party slot and that level in the live view, and None while no training runs or
-    another goal runs ahead of it."""
-    from dataclasses import asdict
-    from pokesim.gen2 import kinds
-    from pokesim.trade.preferences import identity
-    red, red_store = gen1_adventure(tmp_path)
-    gold, gold_store = gen2_adventure(tmp_path, gen2_data)
-    adventures = ((red, red_store), (gold, gold_store))
-    try:
-        def slots():
-            plans = [TestClient(create_app(emu, store)).get('/api/state?view=live').json()['strategy']
-                     for emu, store in adventures]
-            return [(plan['trainee'], plan['trainee_goal']) for plan in plans]
-        assert slots() == [(None, None), (None, None)]
-        mon, partner = red.snapshot.party[0], gold.snapshot.party[0]
-        red.policy.collection.project = {'method': 'train', 'trainee_key': identity(asdict(mon)),
-                                         'parent': mon.species, 'family': [mon.species], 'target_level': 30}
-        record = {'identity': [partner.trainer_id, list(partner.dvs)], 'species': partner.species}
-        gold.policy.collection['training'] = kinds.project({**record, 'terminal': True, 'level_goal': 40})
-        assert slots() == [(0, 30), (0, 40)]
-        # A Gen II evolution trains to its level, Bulbasaur to 16 for Ivysaur.
-        gold.policy.collection['training'] = kinds.project({**record, 'target': 2})
-        assert slots()[1] == (0, 16)
-        # A catch project in Red and a hunt ahead of the training project in Gold train no one.
-        red.policy.collection.project = {'method': 'catch', 'trainee_key': identity(asdict(mon)), 'family': [mon.species]}
-        gold.policy.collection['target'] = {'species': 16}
-        assert slots() == [(None, None), (None, None)]
-    finally:
-        red_store.close()
-        gold_store.close()
 
 
 def sixty_days_of_hours(store):

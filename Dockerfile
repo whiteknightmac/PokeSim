@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.17 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 FROM python:3.14-slim-trixie AS build
 COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never UV_HTTP_RETRIES=10
@@ -43,7 +43,7 @@ COPY packages/pokecore/pyproject.toml packages/pokecore/LICENSE packages/pokecor
      /usr/share/pokesim/source/packages/pokecore/
 COPY packages/pokecore/src /usr/share/pokesim/source/packages/pokecore/src
 COPY licenses /usr/share/pokesim/licenses
-ARG VERSION=0.7.15
+ARG VERSION=0.7.17
 ARG REVISION=unknown
 # The PRAGMA user_version of app.sqlite this build writes. tools/deploy_host.sh passes it.
 ARG SCHEMA=unknown

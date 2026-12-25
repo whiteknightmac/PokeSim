@@ -6,7 +6,6 @@ with Rest and Growl PP left, so not even Struggle could end the battle. The batt
 reloaded the same save from Karen's room three times and gave up.
 """
 import importlib
-import os
 from dataclasses import replace
 from pathlib import Path
 from types import SimpleNamespace
@@ -21,6 +20,7 @@ from pokesim.gen2.policy import Policy, transformed
 from pokesim.gen2.policy.reads import NO_MON
 from pokesim.planning.readiness import DEPTH, STAMINA, Train
 from pokesim.play_clock import PlayClock
+from tests.game_data import gen2_game
 
 HYDRO_PUMP, WATERFALL, REST, GROWL, PECK, SURF, TRANSFORM = 56, 127, 156, 45, 64, 57, 144
 SPLASH, SYNTHESIS, TAIL_WHIP = 150, 235, 39
@@ -60,11 +60,7 @@ def data(request):
     """The moves, species and maps above, then each cartridge's own."""
     if request.param == 'synthetic':
         return SimpleNamespace(**vars(DATA), game='crystal')
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    from pokesim.gen2.data import GameData
-    return GameData.load(directory, request.param)
+    return gen2_game(request.param)
 
 
 def mon(species, level, hp, moves, pp):
@@ -231,7 +227,7 @@ def test_a_transformed_battler_takes_the_foes_species_moves_and_pp():
 
 def guarded(hopeless_now):
     reloads = []
-    emu = SimpleNamespace(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(get=lambda key: None),
+    emu = SimpleNamespace(paused=False, manual_mode=False, preparation=None, store=SimpleNamespace(read=lambda key: None),
                           snapshot=SimpleNamespace(valid=True, started=True, map_name="Lance's Room"), frame=100000,
                           last_reload_frame=0, failure_streak=0, invalid_frame=None, battle_frame=99000,
                           stuck_frame=100000, screen_frame=100000, progress_frame=100000,
@@ -316,7 +312,7 @@ def test_a_lost_league_attempt_restarts_from_the_league_entry_save():
 def test_arriving_at_the_league_pokemon_center_keeps_the_entry_save(data):
     written = []
     emu = SimpleNamespace(data=data, _state_bytes=lambda: b'state', _manifest=lambda: {},
-                          store=SimpleNamespace(get=lambda key: None,
+                          store=SimpleNamespace(read=lambda key: None,
                                                 write_checkpoint=lambda state, manifest, name: written.append(name)))
     entry = data.map_ids['INDIGO_PLATEAU_POKECENTER_1F']
     outside, lobby = SimpleNamespace(map=data.map_ids['ROUTE_23']), SimpleNamespace(map=entry)

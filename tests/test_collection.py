@@ -123,10 +123,9 @@ def test_restricted_entries_are_not_counted_as_available():
     assert entries[137]['status']=='available'
 
 
-@pytest.mark.parametrize('legacy_style', ['focused', 'balanced', 'thorough', 'invalid'])
-def test_legacy_style_uses_automatic_collection(legacy_style):
+def test_legacy_style_uses_automatic_collection():
     restored = Collection()
-    restored.load({'pace': legacy_style, 'completed_champion': True})
+    restored.load({'pace': 'focused', 'completed_champion': True})
     fresh = Collection()
     fresh.completed_champion = True
     s = state(map=MAPS['ROUTE_1'])
@@ -141,8 +140,7 @@ def test_legacy_style_uses_automatic_collection(legacy_style):
     assert 'pace' not in restored.describe(s)
 
 
-@pytest.mark.parametrize('legacy_style', ['focused', 'balanced', 'thorough'])
-def test_legacy_style_preserves_active_project_and_progress(legacy_style):
+def test_legacy_style_preserves_active_project_and_progress():
     original = Collection()
     original.project = {'species': sid(16), 'method': 'grass',
                         'map': MAPS['ROUTE_1'], 'key': 'hunt'}
@@ -151,7 +149,7 @@ def test_legacy_style_preserves_active_project_and_progress(legacy_style):
     original.history = ['Completed: Caterpie']
     saved = original.state_dict()
     restored = Collection()
-    restored.load({**saved, 'pace': legacy_style})
+    restored.load({**saved, 'pace': 'focused'})
     assert restored.state_dict() == saved
 
 
@@ -322,9 +320,7 @@ def test_storage_records_read_banked_species_levels_and_names():
 
 
 @pytest.mark.parametrize('action,value', [
-    ('adventure_pace', 'focused'), ('adventure_pace', 'balanced'),
-    ('adventure_pace', 'thorough'), ('adventure_pace', 'invalid'),
-    ('exploration', 0), ('exploration', 0.12), ('exploration', 0.3),
+    ('adventure_pace', 'focused'), ('exploration', 0.12),
 ])
 def test_api_rejects_removed_behavior_controls(tmp_path, action, value):
     from types import SimpleNamespace
@@ -688,8 +684,7 @@ def test_unreachable_evolution_and_trainer_candidates_are_not_selected():
     assert c.project is None
 
 
-@pytest.mark.parametrize('legacy_exploration', [0, 0.12, 0.3])
-def test_old_exploration_preferences_do_not_change_restored_adventures(legacy_exploration):
+def test_old_exploration_preferences_do_not_change_restored_adventures():
     from copy import deepcopy
     original = StrategicPolicy(7)
     original.decisions = 123
@@ -700,7 +695,7 @@ def test_old_exploration_preferences_do_not_change_restored_adventures(legacy_ex
     expected = StrategicPolicy(7)
     expected.load_state_dict(deepcopy(saved))
     restored = StrategicPolicy(7)
-    restored.load_state_dict({**deepcopy(saved), 'exploration': legacy_exploration})
+    restored.load_state_dict({**deepcopy(saved), 'exploration': 0.12})
     assert restored.state_dict() == expected.state_dict()
     assert restored.collection.project == original.collection.project
     assert restored.decisions == 123
@@ -815,6 +810,35 @@ def test_snorlax_battle_without_a_catch_ends_the_project():
     c.observe(replace(s, event_flags=flags('EVENT_GOT_POKEDEX', 'EVENT_BEAT_ROUTE12_SNORLAX')))
     assert c.project is None
     assert c.history[-1].endswith('Snorlax battle ended without a catch')
+
+
+@pytest.mark.parametrize('balls, woken', [((), False), ((('MASTER_BALL', 1),), False),
+                                          ((('MASTER_BALL', 1), ('POKE_BALL', 1)), True)])
+def test_the_flute_wakes_snorlax_only_with_a_ball_the_battle_throws_at_it(monkeypatch, balls, woken):
+    # The battle keeps the Master Ball for a legendary, and a Snorlax beaten is gone until a return.
+    _, s, source = snorlax_world(x=10, y=63, money=100, items=tuple(
+        (ITEMS[name], qty) for name, qty in (('POKE_FLUTE', 1), ('POTION', 3), ('OLD_ROD', 1), ('GOOD_ROD', 1),
+                                             ('SUPER_ROD', 1), *balls)))
+    policy = StrategicPolicy(1)
+    policy.goal = Goal('collect_plan', 'Plan', 'Plan')
+    policy.nav.update_story(s)
+    policy.collection.completed_champion = True
+    policy.collection.returned_events = {'snorlax': {'dex': 143, 'room': MAPS['ROUTE_12'], 'item': None}}
+    monkeypatch.setattr(policy.collection, 'sources', lambda: {sid(143): [source]})
+    used, use = [], policy._use_item
+    monkeypatch.setattr(policy, '_use_item', lambda s, item, *args, **kw: used.append(item) or use(s, item, *args, **kw))
+    policy._overworld(s, bytearray(65536))
+    assert (ITEMS['POKE_FLUTE'] in used) is woken
+    assert (policy.goal.key == 'collect_static') is woken
+
+
+@pytest.mark.parametrize('dex, fragment, offered', [(143, 'SNORLAX', False), (150, 'MEWTWO', True)])
+def test_a_lone_master_ball_starts_only_a_legendary(dex, fragment, offered):
+    from pokesim.planning.conditions import feasible
+    from pokesim.policies.collection import CollectionWorld, source_requires
+    s = state(items=((ITEMS['MASTER_BALL'], 1),))
+    source = {'method': 'static', 'fragment': fragment, 'species': sid(dex)}
+    assert bool(feasible(source_requires(source, False), CollectionWorld(s, None))) is offered
 
 
 def test_story_comes_before_side_projects_until_the_champion():

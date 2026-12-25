@@ -1,11 +1,9 @@
 """A Pokémon Center PC left open with no menu task must be closed, and must never become the reload point."""
 from contextlib import nullcontext
-import os
 from types import SimpleNamespace
 
 import pytest
 
-from pokesim.gen2.data import GameData
 from pokesim.runtime.policy import PolicyContext
 from pokecore.textmatch import ScreenText
 
@@ -33,14 +31,6 @@ def pc_screen(first, second, *, cursor='bill'):
     rows = [row.format(*marks) if '{' in row else row for row in PC_LIST]
     rows += [f'│{first:<18}│', '│                  │', f'│{second:<18}│', '└─────────────────▼┘']
     return SimpleNamespace(tiles=tuple(rows), text=ScreenText('\n'.join(rows)))
-
-
-@pytest.fixture(scope='module', params=['gold', 'silver', 'crystal'])
-def data(request):
-    directory = os.environ.get('GEN2_DATA_DIR')
-    if not directory:
-        pytest.skip('Set GEN2_DATA_DIR to generated local game data')
-    return GameData.load(directory, request.param)
 
 
 @pytest.mark.parametrize('first,second', [('BILL  PC', 'accessed.'), ('POKéMON Storage', 'System opened.'),
@@ -94,16 +84,26 @@ def test_reload_prefers_a_save_taken_outside_any_menu(tmp_path):
     assert reload_target(list(metadata.items()), since) is saves[3]
 
 
+def autosaving(**fields):
+    """An emulator stub at an autosave, and the list its saves land in."""
+    writes = []
+    store = SimpleNamespace(get=lambda key: None, set=lambda key, value: None, transaction=nullcontext)
+    emu = SimpleNamespace(store=store, snapshot=None, frame=10, screen_frame=10, battle_frame=None,
+                          play_clock=SimpleNamespace(state_dict=dict), steps=SimpleNamespace(flush=lambda force: None),
+                          statistics=SimpleNamespace(flush=lambda snapshot: None),
+                          _write_autosave=lambda: writes.append(1) or 'saved',
+                          policy=SimpleNamespace(backing_out=False, menu=None, monitor_tables=SimpleNamespace(flush=dict)))
+    vars(emu).update(fields)
+    return emu, writes
+
+
 def test_no_autosave_while_backing_out_of_an_ownerless_screen():
     from pokesim.gen2.emulator import Emulator
-    writes = []
-    store = SimpleNamespace(get=lambda key: None, set=lambda key, value: None, transaction=nullcontext,
-                            write_checkpoint=lambda *args: writes.append(args))
-    emu = SimpleNamespace(store=store, snapshot=None, frame=10, screen_frame=10, battle_frame=None,
-                          play_clock=SimpleNamespace(state_dict=dict),
-                          policy=SimpleNamespace(backing_out=True, menu=None, monitor_tables=SimpleNamespace(flush=dict)))
+    emu, writes = autosaving()
+    assert Emulator._autosave(emu) == 'saved'
+    emu.policy.backing_out = True
     assert Emulator._autosave(emu) is None
-    assert writes == []
+    assert writes == [1]
 
 
 def test_return_from_cable_steps_off_the_stairs_instead_of_pressing_a(data):
