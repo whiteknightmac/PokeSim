@@ -224,7 +224,7 @@ button.key,
     font-size: 13px;
   }
 }
-@media (max-width: 480px) {
+@media (max-width: 400px) {
   .rail-inner { padding-top: 8px; }
   .rail nav:not(.breadcrumb) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -245,4 +245,12 @@ button.key,
     border: 3px solid Highlight;
     outline: 1px solid Highlight;
   }
+}
+
+/* The Library has three destinations rather than the six adventure tabs. */
+.library .rail nav:not(.breadcrumb) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  .library .rail nav:not(.breadcrumb) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
