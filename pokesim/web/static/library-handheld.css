@@ -463,3 +463,35 @@
     linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
     radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.16));
 }
+
+/* Game Boy Color LCD: retain the artwork's full colour while adding the
+   fine pixel aperture, reflective cover and soft panel shading. */
+.library .adventure-card[class*="handheld-gbc--"] .card-screen {
+  background:
+    radial-gradient(ellipse at 48% 42%, rgba(185,205,157,.16), transparent 72%),
+    linear-gradient(145deg, #66745d, #899478 48%, #596950);
+}
+.library .adventure-card[class*="handheld-gbc--"] .card-screen img {
+  /* Intentionally no monochrome, hue or saturation filter on GBC artwork. */
+  filter: none;
+}
+.library .adventure-card[class*="handheld-gbc--"] .card-screen::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, rgba(28,43,31,.105) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(28,43,31,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(145deg, rgba(235,242,213,.12), transparent 36% 72%, rgba(20,34,24,.09));
+  opacity: .48;
+  mix-blend-mode: multiply;
+  box-shadow: inset 0 0 12px rgba(25,39,20,.2);
+}
+.library .adventure-card[class*="handheld-gbc--"] .card-screen::before {
+  background:
+    linear-gradient(132deg, rgba(255,255,255,.2), transparent 25% 70%, rgba(255,255,255,.055)),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.13));
+}
