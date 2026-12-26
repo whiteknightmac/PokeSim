@@ -467,3 +467,26 @@ body[data-page="index"] .game-card.lcd-gbc .screen-well::before {
     border-width: 6px;
   }
 }
+
+
+/* Final DMG override: the DMG monochrome palette class can coexist with
+   lcd-dmg. Keep the unused area around the integer-scaled stream as the
+   graphite inner bezel in either state; only the game pixels stay tinted. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
+  background-color: #393540 !important;
+  background-image:
+    linear-gradient(145deg, rgba(255,255,255,.12), transparent 18% 76%, rgba(0,0,0,.32)),
+    linear-gradient(160deg, #625d68 0%, #403b46 38%, #292630 100%) !important;
+  border-color: #17151b !important;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
+  background-color: transparent !important;
+  background-image:
+    linear-gradient(135deg, rgba(255,255,255,.055), transparent 32% 70%, rgba(0,0,0,.08)),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.018) 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.025) 0 1px, transparent 1px 4px) !important;
+  opacity: .82;
+  mix-blend-mode: normal;
+}
