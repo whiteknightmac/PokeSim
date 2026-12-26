@@ -2,6 +2,7 @@
    Colour selection is assigned deterministically in library.js, so each adventure
    keeps its own finish across refreshes and live card updates. */
 .library .adventure-card {
+  grid-template-rows: auto auto auto 1fr auto;
   --handheld-body: #c9c8c0;
   --handheld-edge: #77776f;
   --handheld-ink: #343630;
