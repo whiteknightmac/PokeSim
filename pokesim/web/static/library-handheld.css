@@ -652,3 +652,109 @@
   .library .handheld-dpad > i { left:21px;top:21px;width:18px;height:18px; }
   .library .adventure-card[class*="handheld-gbc--"] .handheld-dpad > i {left:20.5px;top:20.5px;}
 }
+
+/* Cartridge-label treatment for the game/version name.
+   The header reads like the printed label on a real GB/GBC cartridge,
+   while the state indicator remains a separate, readable status tag. */
+.library .adventure-card .card-banner {
+  position: relative;
+  min-height: 62px;
+  margin: 12px 13px 0;
+  padding: 10px 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  overflow: hidden;
+  border: 3px solid color-mix(in srgb, var(--game-accent, var(--handheld-edge)) 72%, #24271f);
+  border-radius: 7px 7px 4px 4px;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.36), transparent 38%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--game-accent, #a6a68b) 78%, white),
+      color-mix(in srgb, var(--game-accent, #a6a68b) 88%, #292d25));
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,.22),
+    inset 0 -3px 0 rgba(0,0,0,.13),
+    0 2px 0 rgba(0,0,0,.18);
+}
+.library .adventure-card .card-banner::before,
+.library .adventure-card .card-banner::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(39,42,34,.48);
+  box-shadow: inset 0 1px 1px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.42);
+}
+.library .adventure-card .card-banner::before { left: 5px; }
+.library .adventure-card .card-banner::after { right: 5px; }
+.library .adventure-card .card-banner .micro {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  color: #20251c;
+  font-family: var(--font-panel, "Courier New", monospace);
+  font-size: clamp(13px, 1.15vw, 17px);
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: .055em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255,255,255,.3);
+}
+.library .adventure-card .card-banner .state-pill {
+  position: relative;
+  z-index: 1;
+  flex: 0 0 auto;
+  padding: 4px 6px;
+  font-size: 10px;
+  letter-spacing: .035em;
+  background: rgba(245,243,226,.82);
+  border: 1px solid rgba(35,39,30,.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.5);
+}
+.library .adventure-card .card-banner .state-pill .lamp {
+  width: 6px;
+  height: 6px;
+}
+.library .adventure-card.red .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.4),transparent 38%),
+    linear-gradient(180deg,#e5a09a,#b84b43);
+}
+.library .adventure-card.blue .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.4),transparent 38%),
+    linear-gradient(180deg,#a8c8e4,#527fae);
+}
+.library .adventure-card.yellow .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.42),transparent 38%),
+    linear-gradient(180deg,#f4df83,#c6a936);
+}
+.library .adventure-card.gold .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.42),transparent 38%),
+    linear-gradient(180deg,#e8d18a,#b48d35);
+}
+.library .adventure-card.silver .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.46),transparent 38%),
+    linear-gradient(180deg,#e2e8e8,#9aa9b1);
+}
+.library .adventure-card.crystal .card-banner {
+  background:
+    linear-gradient(155deg,rgba(255,255,255,.42),transparent 38%),
+    linear-gradient(180deg,#a6dfe0,#4d9fa9);
+}
+@media (max-width:640px) {
+  .library .adventure-card .card-banner {
+    min-height: 56px;
+    margin: 9px 10px 0;
+    padding: 8px 9px;
+  }
+  .library .adventure-card .card-banner .micro { font-size: 13px; }
+  .library .adventure-card .card-banner .state-pill { font-size: 9px; }
+}
