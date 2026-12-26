@@ -378,7 +378,7 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .bezel::before {
   display: block;
   height: 4px;
   margin: -1px 2px 8px;
-  background: linear-gradient(180deg, #2869c8 0 50%, #d92735 50% 100%);
+  background: linear-gradient(180deg, #d92735 0 50%, #2869c8 50% 100%);
   border-radius: 1px;
   box-shadow: 0 1px 0 rgba(255,255,255,.2);
 }
