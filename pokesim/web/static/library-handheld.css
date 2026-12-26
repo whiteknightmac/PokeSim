@@ -169,8 +169,6 @@
 .library .adventure-card .card-actions .key--primary {
   background:color-mix(in srgb,var(--handheld-body) 24%,var(--panel));
 }
-.library .adventure-card.handheld-pikachu .handheld-brand::before { content:"⚡ "; }
-.library .adventure-card.handheld-pikachu .handheld-brand::after { content:" ⚡"; }
 @media (max-width:640px) {
   .library .adventure-card { border-radius:15px 15px 23px 23px; }
   .library .adventure-card .card-screen { width:calc(100% - 24px); margin:12px 12px 8px; }
