@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="pokesim events" href="${game_base}/feed.xml">
 <link rel="stylesheet" href="${game_base}/static/types.css?v=glow-2">
 <link rel="stylesheet" href="${game_base}/static/retro-game.css?v=2">
-<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=25">
+<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=26">
 </head>
 <body data-page="index">
 <a class="skip-link" href="#main">Skip to the live adventure.</a>
@@ -51,6 +51,22 @@ ${library_nav}<nav aria-label="Main navigation"><a href="${game_base}/" aria-cur
 <div class="watch-stage">
 <section class="game-card" aria-labelledby="live-heading">
 <div class="column-head"><p class="legend legend--ink">On screen</p><span class="micro screen-corner">Pokémon</span></div>
+<!-- Luminance-selective grey veil for the reflective, non-backlit GBC TFT. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <filter id="gbc-reflective-tft" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="
+      0 0 0 0 0
+      0 0 0 0 0
+      0 0 0 0 0
+      .2126 .7152 .0722 0 0" result="luminance-mask"/>
+    <feComponentTransfer in="luminance-mask" result="highlight-mask">
+      <feFuncA type="table" tableValues="0 0 0 0 .02 .08 .24 .48 .72 .88 .94 1"/>
+    </feComponentTransfer>
+    <feFlood flood-color="#a7aca1" flood-opacity=".42" result="lcd-grey"/>
+    <feComposite in="lcd-grey" in2="highlight-mask" operator="in" result="grey-highlights"/>
+    <feComposite in="grey-highlights" in2="SourceGraphic" operator="over"/>
+  </filter>
+</svg>
 <div class="bezel">
 <div class="bezel-head"><h2 id="live-heading">Somewhere in ${region}</h2><span class="game-clock" id="game-clock" hidden><span id="game-clock-day"></span><span id="game-clock-time"></span><span id="game-clock-period"></span></span><span class="coords" id="coordinates">Kanto</span><button class="bezel-key" id="fullscreen" aria-label="View the game fullscreen" title="Fullscreen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
 <span class="power-indicator" aria-hidden="true"></span>
