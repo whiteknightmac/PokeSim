@@ -499,10 +499,11 @@ body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   background-color: transparent !important;
   background-image:
-    repeating-linear-gradient(90deg, rgba(37,54,29,.105) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
-    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
-    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.16)) !important;
-  opacity: .68;
+    radial-gradient(circle, rgba(25,39,19,.42) 0 .7px, transparent .9px),
+    repeating-linear-gradient(0deg, rgba(25,39,19,.055) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.19), transparent 25% 70%, rgba(255,255,255,.055)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.2)) !important;
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .86;
   mix-blend-mode: multiply;
 }
