@@ -42,7 +42,7 @@
   --focus-halo: #fff;
 }
 
-[data-theme="dark"], [data-theme="auto"] {
+[data-theme="dark"] {
   --chassis: #171d2b;
   --panel: #252d3e;
   --panel-2: #303a4e;
@@ -71,7 +71,19 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  [data-theme="auto"] { color-scheme: dark; }
+  [data-theme="auto"] {
+    color-scheme: dark;
+    --chassis: #171d2b; --panel: #252d3e; --panel-2: #303a4e; --well: #171e2c;
+    --bezel: #0c111c; --bezel-ink: #e1e5d7;
+    --ink: #edf0e5; --ink-2: #c4cbd5; --ink-3: #9ca8b9;
+    --signal: #e5b957; --signal-lamp: #f0ca70;
+    --ok: #6d9b75; --ok-lamp: #8cbd91;
+    --warn: #e0b45b; --warn-lamp: #edc978;
+    --crit: #df7279; --crit-lamp: #ef8b91;
+    --link: #9fc4f2; --rule: #65738d; --rule-faint: #3e4a60;
+    --bevel-hi: rgba(255,255,255,.09); --bevel-lo: rgba(0,0,0,.48);
+    --wash: rgba(159,196,242,.08); --focus: #f0ca70; --focus-halo: #171d2b;
+  }
 }
 
 html {
