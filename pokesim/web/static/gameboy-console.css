@@ -136,16 +136,18 @@ body[data-page="index"] .game-card.lcd-gbc .screen-well img {
 }
 /* DMG monochrome is selectable for Red, Blue, Yellow, Gold and Silver. */
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
-  background: radial-gradient(ellipse at 48% 42%, rgba(179,194,143,.25), transparent 72%),
-    linear-gradient(145deg, #778665, #9ba982 48%, #68795b);
+  /* Pale DMG phosphor base; multiply overlay tints even the brightest pixels green. */
+  background: #9bbc0f;
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img {
-  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.2) brightness(.92);
+  filter: grayscale(1) contrast(1.22) brightness(.96);
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
-  opacity: .82;
-  background: repeating-linear-gradient(90deg, rgba(37,54,29,.12) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(37,54,29,.085) 0 1px, transparent 1px 3px),
-    linear-gradient(132deg, rgba(255,255,255,.18), transparent 25% 70%, rgba(255,255,255,.04)),
-    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.2));
+  opacity: 1;
+  mix-blend-mode: multiply;
+  background-color: #9bbc0f;
+  background-image: repeating-linear-gradient(90deg, rgba(15,56,15,.13) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(15,56,15,.09) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.24), transparent 25% 70%, rgba(15,56,15,.1)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(15,56,15,.24));
 }
