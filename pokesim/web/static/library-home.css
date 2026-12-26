@@ -200,18 +200,18 @@ body.library {
   background-size: 4px 4px, 100% 100%;
 }
 [data-theme="dark"] body.library {
-  background-color: #343e2e;
+  background-color: #090E0A;
   background-image:
-    radial-gradient(rgba(210, 225, 185, .07) .55px, transparent .65px),
-    linear-gradient(145deg, #46533d 0%, #343e2e 52%, #293326 100%);
+    radial-gradient(rgba(180, 205, 165, .045) .55px, transparent .65px),
+    linear-gradient(145deg, #141D15 0%, #090E0A 52%, #050705 100%);
   background-size: 4px 4px, 100% 100%;
 }
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] body.library {
-    background-color: #343e2e;
+    background-color: #090E0A;
     background-image:
-      radial-gradient(rgba(210, 225, 185, .07) .55px, transparent .65px),
-      linear-gradient(145deg, #46533d 0%, #343e2e 52%, #293326 100%);
+      radial-gradient(rgba(180, 205, 165, .045) .55px, transparent .65px),
+      linear-gradient(145deg, #141D15 0%, #090E0A 52%, #050705 100%);
     background-size: 4px 4px, 100% 100%;
   }
 }
