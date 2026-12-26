@@ -317,3 +317,109 @@ body[data-page="index"] .game-card .manual-controls[open] > summary {
     border: 2px solid CanvasText;
   }
 }
+
+
+/* Hardware-specific LCD surround. The stream itself keeps its native pixel
+   dimensions and integer-upscale rendering; these layers frame it only. */
+body[data-page="index"] .game-card .bezel {
+  --screen-bezel: #34313a;
+  --screen-bezel-edge: #77717d;
+  --screen-bezel-ink: #e3dfe8;
+  --screen-bezel-muted: #bdb6c5;
+  position: relative;
+  padding: clamp(13px, 2vw, 22px);
+  border: 2px solid var(--screen-bezel-edge);
+  border-radius: 13px 13px 17px 13px;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.16), transparent 22% 72%, rgba(0,0,0,.24)),
+    linear-gradient(160deg, #494550, var(--screen-bezel) 48%, #211f27);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.24),
+    inset 0 -3px 0 rgba(0,0,0,.35),
+    0 0 0 2px rgba(0,0,0,.25),
+    0 5px 10px rgba(0,0,0,.22);
+}
+body[data-page="index"] .game-card .bezel-head {
+  color: var(--screen-bezel-ink);
+}
+body[data-page="index"] .game-card .bezel-head h2,
+body[data-page="index"] .game-card .bezel-head .legend,
+body[data-page="index"] .game-card .bezel-head .micro {
+  color: var(--screen-bezel-ink);
+}
+body[data-page="index"] .game-card .bezel-head .coords,
+body[data-page="index"] .game-card .bezel-head .game-clock {
+  color: var(--screen-bezel-muted);
+}
+body[data-page="index"] .game-card .screen-well {
+  border: 8px solid #17151b;
+  border-radius: 2px;
+  box-shadow:
+    inset 0 0 0 1px rgba(245,239,255,.2),
+    inset 0 5px 14px rgba(0,0,0,.56),
+    0 0 0 1px rgba(0,0,0,.78),
+    0 2px 0 rgba(255,255,255,.12);
+}
+/* Original DMG surround: restrained graphite/plum with a small LCD legend. */
+body[data-page="index"] .game-card.lcd-dmg .bezel {
+  --screen-bezel: #37333d;
+  --screen-bezel-edge: #77717f;
+  --screen-bezel-ink: #e5e0e9;
+  --screen-bezel-muted: #c1b9ca;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.18), transparent 24% 74%, rgba(0,0,0,.26)),
+    linear-gradient(160deg, #514b58, #393540 52%, #25222b);
+}
+body[data-page="index"] .game-card.lcd-dmg .bezel::after {
+  content: "DOT MATRIX WITH STEREO SOUND";
+  display: block;
+  margin: 10px 2px 0;
+  color: #c7c0cc;
+  font: 700 8px/1 var(--font-mono);
+  letter-spacing: .16em;
+  text-align: center;
+  text-shadow: 0 1px 0 #17151b;
+}
+/* Game Boy Color surround: dark indigo bezel and restrained colour signature. */
+body[data-page="index"] .game-card.lcd-gbc .bezel {
+  --screen-bezel: #28263c;
+  --screen-bezel-edge: #625d83;
+  --screen-bezel-ink: #e8e5f5;
+  --screen-bezel-muted: #c4bfdc;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.17), transparent 24% 74%, rgba(0,0,0,.3)),
+    linear-gradient(160deg, #45415f, #2d2a45 52%, #1e1c30);
+}
+body[data-page="index"] .game-card.lcd-gbc .bezel::after {
+  content: "GAME BOY  COLOR";
+  display: block;
+  margin: 10px 2px 0;
+  color: #e7e2f5;
+  font: 800 10px/1 var(--font-panel);
+  letter-spacing: .17em;
+  text-align: center;
+  text-shadow: 0 1px 0 #11101b;
+}
+body[data-page="index"] .game-card.lcd-gbc .bezel::before {
+  content: "";
+  display: block;
+  height: 3px;
+  margin: -1px 2px 8px;
+  background: linear-gradient(90deg,
+    #d84d56 0 18%, #e7c84e 18% 36%, #55a86a 36% 54%,
+    #5489d0 54% 72%, #9565b7 72% 90%, #d84d56 90% 100%);
+  border-radius: 2px;
+  opacity: .9;
+}
+body[data-page="index"] .game-card.lcd-gbc .bezel-head {
+  padding-top: 0;
+}
+@media (max-width: 640px) {
+  body[data-page="index"] .game-card .bezel { padding: 10px; }
+  body[data-page="index"] .game-card .screen-well { border-width: 6px; }
+  body[data-page="index"] .game-card.lcd-dmg .bezel::after,
+  body[data-page="index"] .game-card.lcd-gbc .bezel::after {
+    font-size: 7px;
+    letter-spacing: .12em;
+  }
+}
