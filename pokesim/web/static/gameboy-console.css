@@ -895,3 +895,93 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+
+/* Fullscreen is the complete handheld console, not a floating raw game image.
+   Keep the same shell, model-specific bezel and LCD filters while giving the
+   screen room to breathe. The existing controls remain available below it. */
+body[data-page="index"] .game-card:fullscreen {
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  max-height: none;
+  min-height: 0;
+  margin: 0;
+  padding: clamp(12px, 2.4vw, 30px);
+  border: 0;
+  border-radius: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: clamp(10px, 1.5vh, 18px);
+  background-color: #20241f;
+}
+body[data-page="index"] .game-card:fullscreen > .column-head,
+body[data-page="index"] .game-card:fullscreen::after {
+  display: none;
+}
+body[data-page="index"] .game-card:fullscreen .bezel {
+  box-sizing: border-box;
+  width: min(100%, 1500px);
+  margin-inline: auto;
+}
+body[data-page="index"] .game-card:fullscreen .screen-well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  max-height: min(68vh, 900px);
+}
+body[data-page="index"] .game-card:fullscreen .screen-well .lcd-image {
+  max-width: 100%;
+  max-height: min(68vh, 900px);
+}
+body[data-page="index"] .game-card:fullscreen .screen-well img {
+  display: block;
+  max-width: 100%;
+  max-height: min(68vh, 900px);
+  width: auto;
+  height: auto;
+  object-fit: contain;
+}
+body[data-page="index"] .game-card:fullscreen .deck.controls {
+  width: min(100%, 1500px);
+  margin: 0 auto;
+}
+body[data-page="index"] .game-card:fullscreen .manual-controls,
+body[data-page="index"] .game-card:fullscreen .lease {
+  width: min(100%, 1500px);
+  margin-inline: auto;
+}
+@media (max-height: 620px) {
+  body[data-page="index"] .game-card:fullscreen {
+    justify-content: flex-start;
+    gap: 8px;
+    padding: 8px 14px;
+  }
+  body[data-page="index"] .game-card:fullscreen .bezel {
+    padding: 8px;
+  }
+  body[data-page="index"] .game-card:fullscreen .bezel-head {
+    min-height: 22px;
+    padding-bottom: 5px;
+  }
+  body[data-page="index"] .game-card:fullscreen .screen-well,
+  body[data-page="index"] .game-card:fullscreen .screen-well .lcd-image,
+  body[data-page="index"] .game-card:fullscreen .screen-well img {
+    max-height: 56vh;
+  }
+  body[data-page="index"] .game-card:fullscreen .bezel-foot {
+    min-height: 20px;
+    padding-top: 5px;
+  }
+  body[data-page="index"] .game-card:fullscreen .deck.controls {
+    gap: 6px;
+    padding: 7px;
+  }
+}
+body[data-page="index"] .game-card:fullscreen .bezel-key {
+  flex: 0 0 auto;
+}
