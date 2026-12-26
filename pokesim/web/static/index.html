@@ -62,7 +62,7 @@ ${library_nav}<nav aria-label="Main navigation"><a href="${game_base}/" aria-cur
     <feComponentTransfer in="luminance-mask" result="highlight-mask">
       <feFuncA type="table" tableValues="0 0 0 0 .02 .08 .24 .48 .72 .88 .94 1"/>
     </feComponentTransfer>
-    <feFlood flood-color="#a7aca1" flood-opacity=".42" result="lcd-grey"/>
+    <feFlood flood-color="#a7aca1" flood-opacity=".55" result="lcd-grey"/>
     <feComposite in="lcd-grey" in2="highlight-mask" operator="in" result="grey-highlights"/>
     <feComposite in="grey-highlights" in2="SourceGraphic" operator="over"/>
   </filter>
