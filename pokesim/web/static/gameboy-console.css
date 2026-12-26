@@ -725,7 +725,8 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .power-indicator::after {
 /* Yellow uses the GBC's full-colour presentation unless DMG Monochrome is
    explicitly selected in settings. Keep the LCD texture, not the DMG tint. */
 body[data-page="index"] .game-card.lcd-pikachu-edition:not(.lcd-dmg-monochrome) .screen-well img {
-  filter: none;
+  /* Yellow is Gen 1, but its Special Pikachu shell uses the GBC reflective TFT look. */
+  filter: url("#gbc-reflective-tft");
 }
 body[data-page="index"] .game-card.lcd-pikachu-edition:not(.lcd-dmg-monochrome) .screen-well::before {
   background-color: transparent !important;
