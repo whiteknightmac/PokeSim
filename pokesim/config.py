@@ -53,7 +53,7 @@ STALL_ALERT_REPEAT_HOURS = int(_env("STALL_ALERT_REPEAT_HOURS", "6"))
 KEEP_STALL_BUNDLES = int(_env("KEEP_STALL_BUNDLES", "5"))
 # Record every press, tick and policy step in the adventure's states/trace folder, kept as long as the autosaves.
 TRACE = _env("TRACE", "1") == "1"
-STREAM_FPS = int(_env("STREAM_FPS", "15"))
+STREAM_FPS = int(_env("STREAM_FPS", "30"))
 FEED_TITLE = _env("FEED_TITLE", "pokesim")
 
 HOST = _env("HOST", "127.0.0.1")
