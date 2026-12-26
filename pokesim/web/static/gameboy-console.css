@@ -490,3 +490,19 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   opacity: .82;
   mix-blend-mode: normal;
 }
+
+
+/* Restore the DMG LCD shader over the live picture while retaining the
+   graphite surround underneath it. This restores the original DMG pixel
+   grid, soft reflection and edge falloff for both DMG palette modes. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
+  background-color: transparent !important;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(37,54,29,.105) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.16)) !important;
+  opacity: .68;
+  mix-blend-mode: multiply;
+}
