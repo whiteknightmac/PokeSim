@@ -404,13 +404,13 @@ body[data-page="index"] .game-card.lcd-gbc .bezel::after {
 body[data-page="index"] .game-card.lcd-gbc .bezel::before {
   content: "";
   display: block;
-  height: 3px;
+  height: 4px;
   margin: -1px 2px 8px;
   background: linear-gradient(90deg,
-    #d84d56 0 18%, #e7c84e 18% 36%, #55a86a 36% 54%,
-    #5489d0 54% 72%, #9565b7 72% 90%, #d84d56 90% 100%);
-  border-radius: 2px;
-  opacity: .9;
+    #d92735 0 50%, #2869c8 50% 100%);
+  border-radius: 1px;
+  box-shadow: 0 1px 0 rgba(255,255,255,.2);
+  opacity: .96;
 }
 body[data-page="index"] .game-card.lcd-gbc .bezel-head {
   padding-top: 0;
@@ -543,6 +543,12 @@ body[data-page="index"] .game-card .power-indicator::after {
   letter-spacing: .08em;
   text-shadow: 0 1px 1px #17151b;
   white-space: nowrap;
+}
+/* The original DMG labels its red status lamp BATTERY; the Color shell
+   retains the POWER legend. */
+body[data-page="index"] .game-card.lcd-dmg .power-indicator::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .power-indicator::after {
+  content: "BATTERY";
 }
 body[data-page="index"] .game-card.lcd-gbc .power-indicator {
   box-shadow:
