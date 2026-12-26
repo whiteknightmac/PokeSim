@@ -826,7 +826,8 @@ body[data-page="index"] .game-card .lcd-image {
   vertical-align: top;
   line-height: 0;
 }
-body[data-page="index"] .game-card .lcd-image::after {
+body[data-page="index"] .game-card.lcd-gbc .lcd-image::after,
+body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
   content: "";
   position: absolute;
   z-index: 2;
@@ -839,10 +840,6 @@ body[data-page="index"] .game-card .lcd-image::after {
   opacity: .42;
   mix-blend-mode: soft-light;
   pointer-events: none;
-}
-body[data-page="index"] .game-card.lcd-gbc .lcd-image::after,
-body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
-  opacity: .48;
 }
 body[data-page="index"] .game-card.lcd-gbc .lcd-image img,
 body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image img {
