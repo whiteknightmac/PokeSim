@@ -845,3 +845,24 @@ body[data-page="index"] .game-card.lcd-gbc .lcd-image img,
 body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image img {
   filter: none;
 }
+
+/* Original Game Boy Color reflective TFT shader.
+   Apply the monochrome LCD treatment to the streamed pixels only: the
+   screen-well, its surrounding space, integer scaling and bezel stay put.
+   The stock GBC panel is unlit and reflective, so keep the image muted,
+   softly grey/olive and low-glare rather than bright white or backlit. */
+body[data-page="index"] .game-card.lcd-gbc .lcd-image img,
+body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image img {
+  filter: grayscale(1) sepia(.28) hue-rotate(48deg) saturate(.52) contrast(1.08) brightness(.9);
+}
+body[data-page="index"] .game-card.lcd-gbc .lcd-image::after,
+body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
+  background:
+    radial-gradient(circle, rgba(49,57,47,.32) 0 .55px, transparent .85px),
+    repeating-linear-gradient(0deg, rgba(52,62,51,.045) 0 1px, transparent 1px 3px),
+    linear-gradient(128deg, rgba(235,239,225,.16) 0%, rgba(223,228,215,.055) 18%, transparent 43% 72%, rgba(32,39,32,.11) 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 57%, rgba(34,42,34,.16) 100%);
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .68;
+  mix-blend-mode: multiply;
+}
