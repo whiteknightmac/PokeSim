@@ -328,6 +328,8 @@ async function refreshState() {
     const liveCard = $('.game-card')
     liveCard?.classList.toggle('lcd-dmg', Number(game?.generation) === 1)
     liveCard?.classList.toggle('lcd-gbc', Number(game?.generation) === 2)
+    // Pokémon Yellow gets the dedicated Special Pikachu Edition shell regardless of LCD generation.
+    liveCard?.classList.toggle('lcd-pikachu-edition', String(edition || '').toLowerCase() === 'yellow')
     liveCard?.classList.toggle('lcd-dmg-monochrome', (state.screen_palette || state.palette) === 'dmg-monochrome' || game?.settings?.palette === 'dmg-monochrome')
     paused = state.paused
     if (state.manual_mode && !manualMode) {
