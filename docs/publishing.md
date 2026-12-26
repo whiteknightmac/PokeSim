@@ -19,7 +19,7 @@ push runs on `main` to pass the release gate, then push a new `v<version>` tag f
 commit, create a draft release and start the publishing workflow:
 
 ```sh
-GH_TOKEN=$(gh auth token) python tools/release.py check-gates --repo afk-sapien/PokeSim --sha "$(git rev-parse origin/main)" --rerun
+GH_TOKEN=$(gh auth token) python tools/release.py check-gates --repo whiteknightmac/PokeSim --sha "$(git rev-parse origin/main)" --rerun
 git tag v0.7.17 origin/main
 git push origin v0.7.17
 gh release create v0.7.17 --verify-tag --draft --title "PokeSim 0.7.17" --notes-file docs/release-notes.md
