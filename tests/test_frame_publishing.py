@@ -56,6 +56,14 @@ def test_watching_starts_frames_again():
     assert emu._publish_frame.call_count > 0
 
 
+def test_normal_speed_watching_uses_two_frame_steps_for_30_fps():
+    emu = emulator()
+    emu.speed = 1
+    emu.watch()
+    emu._tick(60)
+    assert [call.args[0] for call in emu.pb.tick.call_args_list] == [2] * 30
+
+
 def test_a_fast_run_does_not_encode_faster_than_the_stream():
     """At Max speed a tick step is microseconds, but the stream still only shows STREAM_FPS."""
     emu = emulator()
