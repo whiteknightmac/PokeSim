@@ -219,10 +219,10 @@ body.library {
 /* --- Library masthead: a proper Game Boy-era green top rail --- */
 .library .rail {
   background:
-    linear-gradient(180deg, rgba(255,255,255,.62), transparent 42%),
-    linear-gradient(110deg, #e4e7d7 0%, #d7dfc6 52%, #e8e7d9 100%);
-  border-bottom: 3px solid #526b43;
-  box-shadow: 0 3px 0 rgba(47,65,39,.12), 0 7px 18px rgba(42,57,34,.08);
+    linear-gradient(180deg, rgba(225,235,205,.12), transparent 44%),
+    linear-gradient(110deg, #526b45 0%, #40583a 52%, #354a32 100%);
+  border-bottom: 3px solid #263b2b;
+  box-shadow: 0 3px 0 rgba(20,34,22,.28), 0 7px 18px rgba(20,34,22,.2);
 }
 .library .rail-inner {
   min-height: 70px;
@@ -258,14 +258,14 @@ body.library {
   box-shadow: 0 0 0 1px rgba(37,56,30,.3);
 }
 .library .rail .brandplate .wordmark {
-  color: #30482d;
+  color: #f0efd9;
   font: 900 19px/1 var(--font-panel);
   letter-spacing: .12em;
-  text-shadow: 0 1px 0 rgba(255,255,255,.75);
+  text-shadow: 0 1px 2px rgba(13,25,15,.45);
 }
 .library .rail .brandplate .model {
   margin-top: 4px;
-  color: #607653;
+  color: #c3d0a8;
   font-size: 9px;
   letter-spacing: .13em;
 }
@@ -279,35 +279,35 @@ body.library {
 .library .rail nav:not(.breadcrumb) a:last-child {
   min-height: 40px;
   padding-inline: clamp(10px, 1.45vw, 17px);
-  border: 1px solid rgba(75,99,59,.25);
+  border: 1px solid rgba(220,231,193,.25);
   border-radius: 4px;
-  background: rgba(249,249,237,.46);
-  color: #526448;
+  background: linear-gradient(180deg,rgba(224,232,202,.2),rgba(19,35,22,.12));
+  color: #e5e9cf;
   font: 800 11px/1 var(--font-panel);
   letter-spacing: .1em;
-  text-shadow: 0 1px 0 rgba(255,255,255,.7);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.72), 0 1px 1px rgba(46,62,36,.06);
+  text-shadow: 0 1px 2px rgba(15,27,16,.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(12,24,14,.18);
 }
 .library .rail nav:not(.breadcrumb) a:hover {
-  background: #f1f2e5;
-  border-color: #82966d;
-  color: #344d30;
+  background: #687f55;
+  border-color: #b0c398;
+  color: #fffbe8;
 }
 .library .rail nav:not(.breadcrumb) a[aria-current] {
-  background: linear-gradient(180deg,#6f8959,#587447);
-  border-color: #405b35;
-  color: #fffbea;
-  text-shadow: 0 1px 1px rgba(26,43,22,.55);
-  box-shadow: inset 0 1px 0 rgba(255,255,255,.22), inset 0 -3px 0 rgba(35,55,29,.28), 0 2px 0 rgba(46,65,36,.16);
+  background: linear-gradient(180deg,#9aaa78,#71885a);
+  border-color: #283f2b;
+  color: #263a29;
+  text-shadow: 0 1px 0 rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(35,55,29,.22), 0 2px 0 rgba(15,28,17,.22);
 }
 .library .rail .connection {
-  color: #526448;
+  color: #dfe8c8;
   font-weight: 700;
 }
 .library .rail .connection .lamp {
   width: 8px;
   height: 8px;
-  border: 1px solid rgba(42,65,34,.45);
+  border: 1px solid rgba(220,231,193,.5);
 }
 @media (max-width: 700px) {
   .library .rail-inner {
