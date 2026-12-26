@@ -180,3 +180,153 @@
 @media (prefers-reduced-motion:reduce) {
   .library .adventure-card { transition:none; }
 }
+
+
+/* --- More faithful moulded handheld hardware --- */
+/* Fine directional grain and softly rounded highlights give the shell a
+   lightly textured ABS-plastic finish without using raster assets. */
+.library .adventure-card {
+  border-width: 4px;
+  border-radius: 25px 25px 34px 34px;
+  background-color: var(--handheld-body);
+  background-image:
+    radial-gradient(circle at 7% 5%, rgba(255,255,255,.72) 0 1px, transparent 2px),
+    radial-gradient(circle at 93% 5%, rgba(255,255,255,.55) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% -8%, rgba(255,255,255,.38), transparent 56%),
+    repeating-linear-gradient(103deg, rgba(255,255,255,.025) 0 1px, rgba(0,0,0,.018) 1px 2px, transparent 2px 4px),
+    linear-gradient(135deg, color-mix(in srgb,var(--handheld-body) 82%,white), var(--handheld-body) 48%, color-mix(in srgb,var(--handheld-body) 82%,black));
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.82),
+    inset 3px 3px 7px rgba(255,255,255,.18),
+    inset -4px -5px 9px rgba(0,0,0,.2),
+    0 2px 0 rgba(255,255,255,.45),
+    0 7px 13px rgba(20,25,16,.2);
+}
+.library .adventure-card.handheld-pikachu {
+  background-image:
+    radial-gradient(circle at 7% 5%, rgba(255,255,255,.8) 0 1px, transparent 2px),
+    radial-gradient(ellipse at 50% -8%, rgba(255,255,220,.55), transparent 56%),
+    repeating-linear-gradient(103deg, rgba(255,255,255,.045) 0 1px, rgba(90,60,0,.025) 1px 2px, transparent 2px 4px),
+    linear-gradient(135deg,#ffe96b,#f2d32f 48%,#d7ad1c);
+}
+.library .adventure-card .card-banner {
+  position: relative;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.55), inset 0 -2px 3px rgba(0,0,0,.12);
+}
+.library .adventure-card .card-screen {
+  position: relative;
+  isolation: isolate;
+  border: 10px solid #292d28;
+  border-radius: 15px 15px 21px 21px;
+  background: linear-gradient(145deg,#11150f,#252a21 55%,#10130f);
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,.12),
+    inset 0 5px 10px rgba(0,0,0,.75),
+    0 1px 0 rgba(255,255,255,.5),
+    0 5px 8px rgba(0,0,0,.26);
+}
+.library .adventure-card .card-screen::before {
+  display:block;
+  content:"";
+  position:absolute;
+  z-index:2;
+  inset:0;
+  border-radius:3px;
+  pointer-events:none;
+  background:linear-gradient(132deg,rgba(255,255,255,.12),transparent 24% 72%,rgba(255,255,255,.035));
+  box-shadow:inset 0 0 14px rgba(0,0,0,.25);
+}
+.library .adventure-card .card-screen img {
+  position:relative;
+  z-index:1;
+  filter:contrast(1.035) saturate(.94);
+}
+.library .adventure-card .card-screen--off {
+  background:
+    radial-gradient(ellipse at 50% 45%,rgba(125,145,99,.12),transparent 62%),
+    linear-gradient(145deg,#10140f,#252a21 55%,#10130f);
+}
+.library .handheld-deck {
+  position:relative;
+  min-height:116px;
+  padding:10px 18px 16px;
+  background:
+    repeating-linear-gradient(103deg,rgba(255,255,255,.035) 0 1px,rgba(0,0,0,.018) 1px 2px,transparent 2px 4px),
+    linear-gradient(180deg,color-mix(in srgb,var(--handheld-body) 75%,white),var(--handheld-body) 38%,color-mix(in srgb,var(--handheld-body) 90%,black));
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.48),inset 0 -3px 5px rgba(0,0,0,.12);
+}
+.library .handheld-deck::before {
+  content:"";
+  position:absolute;
+  left:13px;right:13px;top:3px;
+  height:1px;
+  background:rgba(255,255,255,.5);
+  box-shadow:0 2px 2px rgba(0,0,0,.08);
+}
+.library .handheld-dpad {
+  width:68px;height:68px;
+  background:
+    linear-gradient(90deg,transparent 47%,rgba(255,255,255,.12) 49%,rgba(0,0,0,.18) 51%,transparent 54%),
+    linear-gradient(180deg,#50534f,#292c29 48%,#171a18);
+  border-radius:5px;
+  filter:drop-shadow(0 2px 1px rgba(0,0,0,.38));
+}
+.library .handheld-dpad::before {
+  content:"";
+  position:absolute;inset:5px;
+  clip-path:inherit;
+  background:linear-gradient(135deg,rgba(255,255,255,.12),transparent 45%,rgba(0,0,0,.22));
+}
+.library .handheld-dpad::after {
+  background:linear-gradient(90deg,transparent 47%,rgba(255,255,255,.12) 49%,rgba(0,0,0,.2) 51%,transparent 54%),
+             linear-gradient(0deg,transparent 47%,rgba(255,255,255,.08) 50%,transparent 53%);
+}
+.library .handheld-buttons {
+  gap:10px;
+  transform:rotate(-25deg);
+}
+.library .handheld-buttons i {
+  width:29px;height:29px;
+  border-width:2px;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--handheld-key) 48%,white),var(--handheld-key) 42%,color-mix(in srgb,var(--handheld-key) 72%,black));
+  box-shadow:
+    inset 1px 2px 2px rgba(255,255,255,.42),
+    inset -2px -3px 3px rgba(0,0,0,.25),
+    0 3px 0 color-mix(in srgb,var(--handheld-edge) 72%,black),
+    0 4px 5px rgba(0,0,0,.24);
+}
+.library .handheld-pikachu .handheld-buttons i {
+  background:linear-gradient(145deg,#73b4ed,#2869ad 48%,#123f78);
+  border-color:#123c70;
+  box-shadow:inset 1px 2px 2px rgba(255,255,255,.38),inset -2px -3px 3px rgba(0,0,0,.25),0 3px 0 #12365f,0 4px 5px rgba(0,0,0,.24);
+}
+.library .handheld-brand {
+  position:relative;
+  padding-top:7px;
+  color:color-mix(in srgb,var(--handheld-ink) 80%,transparent);
+  text-shadow:0 1px 0 rgba(255,255,255,.38);
+  letter-spacing:.14em;
+}
+.library .handheld-speaker {
+  gap:4px;
+  margin-top:-2px;
+}
+.library .handheld-speaker i {
+  width:3px;height:20px;
+  border-radius:4px;
+  background:linear-gradient(90deg,rgba(0,0,0,.42),rgba(255,255,255,.08));
+  box-shadow:0 1px 0 rgba(255,255,255,.2);
+}
+.library .adventure-card .card-body {
+  position:relative;
+  background:
+    repeating-linear-gradient(103deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),
+    var(--panel);
+}
+.library .adventure-card .card-actions {
+  box-shadow:inset 0 2px 3px rgba(255,255,255,.28);
+}
+@media (max-width:640px) {
+  .library .handheld-dpad {width:60px;height:60px;}
+  .library .handheld-deck {min-height:108px;}
+}
