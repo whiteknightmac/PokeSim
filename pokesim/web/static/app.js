@@ -683,7 +683,11 @@ if ($('#fullscreen')) $('#fullscreen').onclick = async () => {
   try {
     if (document.fullscreenElement) await document.exitFullscreen()
     else {
-      await $('#screen').requestFullscreen()
+      // Expand the complete handheld, not just the raw LCD image. This keeps
+      // the model-specific shell, bezel, power lamp and reflective LCD shader
+      // together in fullscreen while preserving the existing game controls.
+      const console = $('.game-card')
+      await console.requestFullscreen()
       $('#screen').focus()
     }
   } catch (_) { toast('Fullscreen is unavailable in this browser.', true) }
