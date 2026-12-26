@@ -823,14 +823,12 @@
 /* DMG reflective LCD cell structure — the same muted olive treatment as Live.
    The lattice is attached to the artwork wrapper, never the unused panel area. */
 .library .adventure-card.handheld-dmg .card-screen::after,
-.library .adventure-card.lcd-dmg-monochrome .card-screen::after,
-.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen::after {
+.library .adventure-card.lcd-dmg-monochrome .card-screen::after {
   content: none;
   display: none;
 }
 .library .adventure-card.handheld-dmg .card-screen .lcd-image::after,
-.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after,
-.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen .lcd-image::after {
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after {
   content: "";
   position: absolute;
   z-index: 3;
