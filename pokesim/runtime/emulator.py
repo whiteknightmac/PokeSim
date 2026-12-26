@@ -266,9 +266,16 @@ class EmulatorBase:
             speed = 1 if self.manual_mode else self.speed
             audible = listening and 0 < speed <= audio.MAX_SPEED
             self._sync_audio(audible)
-            k = min(1 if audible else CHUNK, n)
+            now = time.monotonic()
+            watching = now < self._watch_until
+            # While a Live viewer is connected, step at the stream's cadence instead of
+            # taking four-frame background chunks. At 1x and 30 FPS this is two emulated
+            # frames per step; slower speeds use smaller steps to preserve smooth playback.
+            watch_chunk = (max(1, round(FRAMES_PER_SECOND * speed / max(1, config.STREAM_FPS)))
+                           if watching and speed > 0 else CHUNK)
+            k = min(1 if audible else watch_chunk, n)
             observing = (self.frame + k) // SNAPSHOT_EVERY != self.frame // SNAPSHOT_EVERY
-            publishing = self._due_to_publish(time.monotonic())
+            publishing = self._due_to_publish(now)
             # Policy reads the cartridge tilemap, not the rendered image. Keep
             # observation frames fresh for journal screenshots and fade retakes.
             self.pb.tick(k, render=observing or publishing, sound=audible)
