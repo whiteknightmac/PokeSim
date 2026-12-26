@@ -56,7 +56,7 @@ def test_watching_starts_frames_again():
     assert emu._publish_frame.call_count > 0
 
 
-def test_normal_speed_watching_uses_two_frame_steps_for_30_fps():
+def test_normal_speed_watching_batches_frames_for_30_fps_stream():
     emu = emulator()
     emu.speed = 1
     emu.watch()
@@ -102,3 +102,16 @@ def test_executed_frames_count_only_new_emulation_despite_game_frame_rewinds():
     emu.frame = 1000000
     emu._tick(30)
     assert emu.executed_frames == 210
+
+
+
+def test_emulator_pacing_uses_authentic_game_boy_refresh_rate(monkeypatch):
+    emu = emulator()
+    emu.speed = 1
+    ticks = iter((100.0, 100.0))
+    monkeypatch.setattr("pokesim.runtime.emulator.time.perf_counter", lambda: next(ticks))
+    slept = []
+    monkeypatch.setattr("pokesim.runtime.emulator.time.sleep", slept.append)
+    emu._pace(1)
+    assert slept == [1 / config.EMULATOR_FPS]
+    assert config.EMULATOR_FPS == 59.73
