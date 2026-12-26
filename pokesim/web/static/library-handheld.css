@@ -467,18 +467,20 @@
 /* User-selected DMG monochrome mode is available on Red, Blue, Yellow, Gold and Silver.
    Crystal stays Game Boy Color-only. The four-tone tint sits over the existing LCD finish. */
 .library .adventure-card.lcd-dmg-monochrome .card-screen {
-  background: radial-gradient(ellipse at 48% 42%, rgba(179,194,143,.25), transparent 72%),
-    linear-gradient(145deg, #778665, #9ba982 48%, #68795b);
+  /* Classic reflective DMG/STN four-tone range: pale yellow-green through deep bottle green. */
+  background: #9bbc0f;
 }
 .library .adventure-card.lcd-dmg-monochrome .card-screen img {
-  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.2) brightness(.92);
+  filter: grayscale(1) contrast(1.22) brightness(.96);
 }
 .library .adventure-card.lcd-dmg-monochrome .card-screen::after {
-  opacity: .82;
-  background: repeating-linear-gradient(90deg, rgba(37,54,29,.12) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(37,54,29,.085) 0 1px, transparent 1px 3px),
-    linear-gradient(132deg, rgba(255,255,255,.18), transparent 25% 70%, rgba(255,255,255,.04)),
-    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.2));
+  opacity: 1;
+  mix-blend-mode: multiply;
+  background-color: #9bbc0f;
+  background-image: repeating-linear-gradient(90deg, rgba(15,56,15,.13) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(15,56,15,.09) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.24), transparent 25% 70%, rgba(15,56,15,.1)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(15,56,15,.24));
 }
 
 /* Game Boy Color LCD: retain the artwork's full colour while adding the
