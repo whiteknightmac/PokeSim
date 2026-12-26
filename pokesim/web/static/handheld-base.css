@@ -8,10 +8,10 @@
   --signal:#a83232; --signal-lamp:#d14b42; --ok:#276b43; --ok-lamp:#388c55;
   --warn:#795b1d; --warn-lamp:#bd8a2d; --crit:#992f2b; --crit-lamp:#cf5146;
   --link:#245d7a; --rule:#536d4d; --rule-faint:#c4c99b; --cell-off:#c5d19f;
-  --bevel-hi:rhandheld(255,255,224,.7); --bevel-lo:rhandheld(20,47,31,.22);
-  --wash:rhandheld(54,105,61,.12); --focus:#a83232; --focus-halo:#fff8df;
-  --stipple:rhandheld(23,45,36,.09); --plate:#d9e4b8; --plate-ink:#203b2b;
-  --plate-grid:rhandheld(23,45,36,.13); --nav-active-ink:#fff8df;
+  --bevel-hi:rgba(255,255,224,.7); --bevel-lo:rgba(20,47,31,.22);
+  --wash:rgba(54,105,61,.12); --focus:#a83232; --focus-halo:#fff8df;
+  --stipple:rgba(23,45,36,.09); --plate:#d9e4b8; --plate-ink:#203b2b;
+  --plate-grid:rgba(23,45,36,.13); --nav-active-ink:#fff8df;
 }
 [data-theme="dark"] {
   --chassis:#101d19; --panel:#1b3027; --panel-2:#243c30; --well:#0b1712;
@@ -20,10 +20,10 @@
   --signal:#edb45e; --signal-lamp:#f0c16e; --ok:#83cb8a; --ok-lamp:#91d69a;
   --warn:#e7c16c; --warn-lamp:#edcb79; --crit:#f08a79; --crit-lamp:#f69a88;
   --link:#91cbe4; --rule:#66836a; --rule-faint:#3a5742; --cell-off:#2a4032;
-  --bevel-hi:rhandheld(238,248,220,.08); --bevel-lo:rhandheld(0,0,0,.62);
-  --wash:rhandheld(237,180,94,.12); --focus:#f0c16e; --focus-halo:#101d19;
-  --stipple:rhandheld(226,241,208,.06); --plate:#9fb287; --plate-ink:#14251b;
-  --plate-grid:rhandheld(0,0,0,.2); --nav-active-ink:#17291f;
+  --bevel-hi:rgba(238,248,220,.08); --bevel-lo:rgba(0,0,0,.62);
+  --wash:rgba(237,180,94,.12); --focus:#f0c16e; --focus-halo:#101d19;
+  --stipple:rgba(226,241,208,.06); --plate:#9fb287; --plate-ink:#14251b;
+  --plate-grid:rgba(0,0,0,.2); --nav-active-ink:#17291f;
 }
 @media(prefers-color-scheme:dark){[data-theme="auto"]{
   color-scheme:dark;--chassis:#101d19;--panel:#1b3027;--panel-2:#243c30;--well:#0b1712;
@@ -31,12 +31,12 @@
   --signal:#edb45e;--signal-lamp:#f0c16e;--ok:#83cb8a;--ok-lamp:#91d69a;
   --warn:#e7c16c;--warn-lamp:#edcb79;--crit:#f08a79;--crit-lamp:#f69a88;
   --link:#91cbe4;--rule:#66836a;--rule-faint:#3a5742;--cell-off:#2a4032;
-  --bevel-hi:rhandheld(238,248,220,.08);--bevel-lo:rhandheld(0,0,0,.62);--wash:rhandheld(237,180,94,.12);
-  --focus:#f0c16e;--focus-halo:#101d19;--stipple:rhandheld(226,241,208,.06);
-  --plate:#9fb287;--plate-ink:#14251b;--plate-grid:rhandheld(0,0,0,.2);--nav-active-ink:#17291f;
+  --bevel-hi:rgba(238,248,220,.08);--bevel-lo:rgba(0,0,0,.62);--wash:rgba(237,180,94,.12);
+  --focus:#f0c16e;--focus-halo:#101d19;--stipple:rgba(226,241,208,.06);
+  --plate:#9fb287;--plate-ink:#14251b;--plate-grid:rgba(0,0,0,.2);--nav-active-ink:#17291f;
 }}
 html{background:var(--chassis)}
-body{background-color:var(--chassis);background-image:linear-gradient(rhandheld(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rhandheld(255,255,255,.02) 1px,transparent 1px);background-size:4px 4px}
+body{background-color:var(--chassis);background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.02) 1px,transparent 1px);background-size:4px 4px}
 .rail{background:var(--panel-2);border-bottom:3px solid var(--rule);box-shadow:0 3px 0 var(--bevel-lo)}
 .rail-inner{gap:var(--s3) var(--s4);padding-block:var(--s3)}
 .brandplate{min-height:48px;padding:var(--s2) var(--s3);background:var(--panel);border:2px solid var(--rule);box-shadow:var(--key-inset);text-decoration:none}
@@ -63,7 +63,7 @@ body{background-color:var(--chassis);background-image:linear-gradient(rhandheld(
 .rail nav[aria-label="Application"] a:nth-child(3)::before{content:"⚙"}
 .rail nav:not(.breadcrumb) a:hover{background:var(--well);color:var(--ink);transform:translateY(-1px);box-shadow:0 4px 0 var(--rule)}
 .rail nav:not(.breadcrumb) a:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rule),var(--well-inset)}
-.rail nav:not(.breadcrumb) a[aria-current]{background:var(--ok);color:#fff8df;border-color:var(--ink);box-shadow:0 3px 0 var(--ink),inset 1px 1px 0 rhandheld(255,255,255,.18)}
+.rail nav:not(.breadcrumb) a[aria-current]{background:var(--ok);color:#fff8df;border-color:var(--ink);box-shadow:0 3px 0 var(--ink),inset 1px 1px 0 rgba(255,255,255,.18)}
 .rail nav:not(.breadcrumb) a[aria-current]::before{color:#fff8df}
 .connection{padding:var(--s1) var(--s2);border:1px solid var(--rule);background:var(--panel);font:var(--f-micro)/1.3 var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
 .library-main{padding-top:var(--s6)}
@@ -80,7 +80,7 @@ body{background-color:var(--chassis);background-image:linear-gradient(rhandheld(
 }
 .key:hover,button.key:hover,.filters a:hover,.segmented button:hover{transform:translateY(-1px);background:var(--well)}
 .key:active,button.key:active{transform:translateY(2px);box-shadow:0 1px 0 var(--rule),var(--well-inset)}
-.key--primary{background:var(--ok);border-color:var(--ink);color:#fff8df;box-shadow:0 3px 0 var(--ink),inset 1px 1px 0 rhandheld(255,255,255,.2)}
+.key--primary{background:var(--ok);border-color:var(--ink);color:#fff8df;box-shadow:0 3px 0 var(--ink),inset 1px 1px 0 rgba(255,255,255,.2)}
 .key--primary:hover{background:#347c4e;color:#fff8df}
 .adventure-grid{gap:var(--s5)}
 .adventure-card{background:var(--panel);border-width:2px;box-shadow:4px 4px 0 var(--bevel-lo)}
@@ -103,7 +103,7 @@ body{background-color:var(--chassis);background-image:linear-gradient(rhandheld(
 .handheld-home-copy p{max-width:52ch;color:var(--ink-2)}
 .handheld-home-actions{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;margin-top:var(--s2)}
 .handheld-home-screen{position:relative;z-index:1;display:grid;place-items:center;min-height:180px;padding:var(--s4);background:var(--bezel);border:8px solid #34483a;box-shadow:inset 0 0 0 2px #0a110d,4px 4px 0 var(--bevel-lo)}
-.handheld-home-screen-inner{width:100%;max-width:250px;aspect-ratio:160/100;display:grid;place-items:center;text-align:center;padding:var(--s3);background:linear-gradient(160deg,#b9d58b,#7ea76b);color:#1a392b;border:3px solid #526e4a;box-shadow:inset 0 0 0 3px rhandheld(255,255,255,.2)}
+.handheld-home-screen-inner{width:100%;max-width:250px;aspect-ratio:160/100;display:grid;place-items:center;text-align:center;padding:var(--s3);background:linear-gradient(160deg,#b9d58b,#7ea76b);color:#1a392b;border:3px solid #526e4a;box-shadow:inset 0 0 0 3px rgba(255,255,255,.2)}
 .handheld-home-screen strong{font:24px/1.1 var(--font-panel);letter-spacing:.06em;text-transform:uppercase}
 .handheld-home-screen span{font:var(--f-micro)/1.4 var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
 .handheld-menu-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--s3);margin-block:var(--s4) var(--s2)}
