@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="pokesim events" href="${game_base}/feed.xml">
 <link rel="stylesheet" href="${game_base}/static/types.css?v=glow-2">
 <link rel="stylesheet" href="${game_base}/static/retro-game.css?v=2">
-<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=5">
+<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=28">
 </head>
 <body data-page="index">
 <a class="skip-link" href="#main">Skip to the live adventure.</a>
@@ -51,9 +51,45 @@ ${library_nav}<nav aria-label="Main navigation"><a href="${game_base}/" aria-cur
 <div class="watch-stage">
 <section class="game-card" aria-labelledby="live-heading">
 <div class="column-head"><p class="legend legend--ink">On screen</p><span class="micro screen-corner">Pokémon</span></div>
+<!-- Luminance-selective grey veil for the reflective, non-backlit GBC TFT. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <filter id="gbc-reflective-tft" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="
+      0 0 0 0 0
+      0 0 0 0 0
+      0 0 0 0 0
+      .2126 .7152 .0722 0 0" result="luminance-mask"/>
+    <feComponentTransfer in="luminance-mask" result="highlight-mask">
+      <feFuncA type="table" tableValues="0 0 0 0 .02 .08 .24 .48 .72 .88 .94 1"/>
+    </feComponentTransfer>
+    <feFlood flood-color="#a7aca1" flood-opacity=".55" result="lcd-grey"/>
+    <feComposite in="lcd-grey" in2="highlight-mask" operator="in" result="grey-highlights"/>
+    <feComposite in="grey-highlights" in2="SourceGraphic" operator="over"/>
+  </filter>
+</svg>
 <div class="bezel">
 <div class="bezel-head"><h2 id="live-heading">Somewhere in ${region}</h2><span class="game-clock" id="game-clock" hidden><span id="game-clock-day"></span><span id="game-clock-time"></span><span id="game-clock-period"></span></span><span class="coords" id="coordinates">Kanto</span><button class="bezel-key" id="fullscreen" aria-label="View the game fullscreen" title="Fullscreen"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false"><path d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button></div>
-<div class="screen-well" id="screen" tabindex="0" role="group" aria-label="Game screen. Keys play while it has focus."><img id="stream" alt="Live Pokémon game"></div>
+<span class="power-indicator" aria-hidden="true"></span>
+<span class="pikachu-bezel-sprite" aria-hidden="true">
+<svg viewBox="0 0 32 38" xmlns="http://www.w3.org/2000/svg">
+  <g fill="#29221b">
+    <path d="M7 2h5v3h-2v8H7V8H5V5h2zM22 1h5v4h2v4h-3v5h-4V8h-2V5h2z"/>
+    <path d="M10 14h12v3h4v6h-3v6h-4v3h-8v-3H7v-6H5v-6h5z"/>
+    <path d="M23 25h4v3h-3v3h-4v-3h3z"/>
+  </g>
+  <g fill="#f4c92f">
+    <path d="M8 5h3v8H8zM22 5h3v8h-3z"/>
+    <path d="M10 13h12v3h4v6h-3v6h-4v3h-8v-3H7v-6H5v-6h5z"/>
+    <path d="M22 26h4v3h-3v3h-4v-3h3z"/>
+  </g>
+  <path fill="#e7a91d" d="M10 28h4v3h-4zM18 28h3v3h-3zM9 18h3v3H9z"/>
+  <path fill="#29221b" d="M10 17h3v4h-3zM20 17h3v4h-3z"/>
+  <path fill="#d94b43" d="M5 22h4v4H5zM23 22h4v4h-4z"/>
+  <path fill="#fff1b0" d="M11 17h1v1h-1zM21 17h1v1h-1z"/>
+  <path fill="#29221b" d="M15 22h3v2h-3zM13 25h2v1h-2zM18 25h2v1h-2z"/>
+</svg>
+</span>
+<div class="screen-well" id="screen" tabindex="0" role="group" aria-label="Game screen. Keys play while it has focus."><span class="lcd-image"><img id="stream" alt="Live Pokémon game"></span></div>
 <div class="bezel-foot"><span class="activity" id="game-activity">The adventure is loading…</span><span class="mode" id="play-status" role="status"><i class="lamp" data-on="ok" aria-hidden="true"></i><span id="control-mode">AI is playing</span></span></div>
 </div>
 <div class="deck controls"><button id="take-control" class="key key--primary">Take control</button><button id="pause" class="key" title="Pause the game and AI">Pause</button><button id="save" class="key" title="Save a checkpoint now. Progress also saves automatically.">Save now</button><label class="live-speed" title="Speed for this adventure. Manual play runs at 1×."><span class="live-speed-label" aria-hidden="true">Speed</span><select id="simulation-speed" aria-label="Simulation speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option><option value="0">Max</option></select></label><button id="sound" class="key" aria-pressed="false" title="Toggle game audio at the current simulation speed">Sound: Off</button><span id="sound-status" class="micro" role="status" hidden></span>${save_export_control}</div>
@@ -95,6 +131,6 @@ ${library_nav}<nav aria-label="Main navigation"><a href="${game_base}/" aria-cur
 <script src="${game_base}/static/mon-grid.js?v=release-1"></script>
 <script src="${game_base}/static/party-popup.js?v=1"></script>
 <script src="${game_base}/static/party.js?v=1"></script>
-<script src="${game_base}/static/app.js?v=dmg-1"></script>
+<script src="${game_base}/static/app.js?v=pikachu-gbc-1"></script>
 </body>
 </html>
