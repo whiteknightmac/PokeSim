@@ -267,6 +267,7 @@
     const shellClass = version === 'yellow' ? 'handheld-pikachu'
       : gen2 ? `handheld-gbc handheld-gbc--${gbcColours[(shellHash >>> 0) % gbcColours.length]}`
         : 'handheld-dmg'
+    const dmgPaletteClass = game.settings?.palette === 'dmg-monochrome' && version !== 'crystal' ? 'lcd-dmg-monochrome' : ''
     const shellLabel = version === 'yellow' ? 'Pikachu Edition Game Boy Color'
       : gen2 ? 'Game Boy Color' : 'Original Game Boy'
     const dexTotal = Number.isInteger(collection.dex_total) ? collection.dex_total : (gen2 ? 251 : 151)
@@ -315,7 +316,7 @@
     // The name is the card's one link. It covers the whole card, and the action row sits above it.
     const shellMark = gen2 ? '<span class="handheld-nintendo">Nintendo</span><span class="handheld-wordmark">GAME BOY</span><span class="handheld-colourmark">COLOR</span>' : `<span class="handheld-nintendo">Nintendo</span><span class="handheld-wordmark">GAME BOY</span>${version === 'yellow' ? '<span class="handheld-edition">PIKACHU EDITION</span>' : '<span class="handheld-model">DOT MATRIX WITH STEREO SOUND</span>'}`
     const shellDeck = `<div class="handheld-deck" aria-hidden="true"><span class="handheld-screw screw-left"></span><span class="handheld-screw screw-right"></span><span class="handheld-dpad"><i></i></span><span class="handheld-brand">${shellMark}</span><span class="handheld-buttons"><i></i><i></i></span><span class="handheld-speaker"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>`
-    return `<article class="adventure-card ${esc(game.version)} ${shellClass}" data-shell="${shellLabel}" data-adventure-id="${id}"><header class="card-banner"><span class="micro">${esc(gameName(game))}</span><span class="tag state-pill"><i class="lamp"${lamp ? ` data-on="${lamp}"` : ''} aria-hidden="true"></i>${esc(stateLabel(game))}</span></header>${screen}${shellDeck}<div class="card-body"><h2 id="card-name-${id}"><a class="card-link" href="${gameUrl(game.id)}"><span class="card-name" title="${name}">${name}</span></a></h2>${progress}${game.archived ? failure : ''}${provenance}${game.state === 'deleting' ? '<p class="card-note">Deletion is incomplete. Retry to finish removing this adventure.</p>' : game.archived ? '<p class="card-note">Archived adventures keep all their saves.</p>' : ''}${strip}</div><div class="card-actions"><div class="card-open${game.archived ? ' card-open--archived' : ''}">${actions}</div></div></article>`
+    return `<article class="adventure-card ${esc(game.version)} ${shellClass} ${dmgPaletteClass}" data-shell="${shellLabel}" data-adventure-id="${id}"><header class="card-banner"><span class="micro">${esc(gameName(game))}</span><span class="tag state-pill"><i class="lamp"${lamp ? ` data-on="${lamp}"` : ''} aria-hidden="true"></i>${esc(stateLabel(game))}</span></header>${screen}${shellDeck}<div class="card-body"><h2 id="card-name-${id}"><a class="card-link" href="${gameUrl(game.id)}"><span class="card-name" title="${name}">${name}</span></a></h2>${progress}${game.archived ? failure : ''}${provenance}${game.state === 'deleting' ? '<p class="card-note">Deletion is incomplete. Retry to finish removing this adventure.</p>' : game.archived ? '<p class="card-note">Archived adventures keep all their saves.</p>' : ''}${strip}</div><div class="card-actions"><div class="card-open${game.archived ? ' card-open--archived' : ''}">${actions}</div></div></article>`
   }
   function stoppedLede(game) {
     if (game.state === 'deleting') return 'Deletion is incomplete. Retry to finish removing this adventure.'
@@ -933,13 +934,18 @@
       }
       const johto = ['gold', 'silver', 'crystal'].includes(game.version)
       const colour = johto || game.version === 'yellow'
-      $('#settings-palette').value = game.settings?.palette || 'original'
-      // Yellow, Gold, Silver and Crystal already render in colour, so only Red and Blue offer a palette.
-      $('#settings-palette-label').hidden = colour
-      $('#settings-palette-note').hidden = colour
+      const crystalOnly = game.version === 'crystal'
+      const palette = $('#settings-palette')
+      // Crystal is GBC-only. The other five games can use the original DMG display mode.
+      $('#settings-palette-label').hidden = crystalOnly
+      $('#settings-palette-note').hidden = crystalOnly
+      palette.querySelectorAll('option').forEach(option => {
+        option.hidden = colour && !['original', 'dmg-monochrome'].includes(option.value)
+      })
+      palette.value = game.settings?.palette || 'original'
       const refused = game.summary?.settings_errors?.palette
-      $('#settings-palette-note').textContent = refused ? `This adventure has not accepted the palette yet: ${refused}` : 'GBC-inspired colors applied to the whole screen. Changes apply immediately, including while paused.'
-      $('#settings-palette').disabled = colour
+      $('#settings-palette-note').textContent = refused ? `This adventure has not accepted the palette yet: ${refused}` : 'DMG Monochrome recreates the original four-tone green dot-matrix display. Changes apply immediately, including while paused.'
+      palette.disabled = crystalOnly
       $('#settings-autostart').checked = Boolean(game.settings?.auto_start)
       // Play settings save through the play route, so they stay editable while the adventure runs.
       for (const [name, id] of PLAY_SWITCHES) $(id).checked = game.settings?.[name] !== false
