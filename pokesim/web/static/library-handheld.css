@@ -330,3 +330,94 @@
   .library .handheld-dpad {width:60px;height:60px;}
   .library .handheld-deck {min-height:108px;}
 }
+
+
+/* Printed front-panel branding and small assembly details. */
+.library .handheld-deck {
+  grid-template-columns:76px minmax(0,1fr) 86px;
+}
+.library .handheld-brand {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:0;
+  padding-top:2px;
+  line-height:1;
+  letter-spacing:normal;
+  opacity:1;
+  text-shadow:0 1px 0 rgba(255,255,255,.48),0 -1px 0 rgba(0,0,0,.08);
+}
+.library .handheld-nintendo {
+  font:700 8px/1.1 Arial,sans-serif;
+  letter-spacing:.015em;
+  font-style:italic;
+  margin-bottom:2px;
+  color:color-mix(in srgb,var(--handheld-ink) 88%,transparent);
+}
+.library .handheld-wordmark {
+  font:900 17px/.9 Arial Black,Arial,sans-serif;
+  letter-spacing:-.075em;
+  transform:scaleX(1.02);
+  color:color-mix(in srgb,var(--handheld-ink) 94%,black);
+  -webkit-text-stroke:.25px currentColor;
+}
+.library .handheld-model {
+  margin-top:3px;
+  font:600 5px/1 var(--font-mono);
+  letter-spacing:.12em;
+  color:color-mix(in srgb,var(--handheld-ink) 78%,transparent);
+}
+.library .handheld-colourmark {
+  margin-top:3px;
+  font:900 10px/.9 Arial Black,Arial,sans-serif;
+  letter-spacing:.13em;
+  background:linear-gradient(90deg,#e74735 0 17%,#e5bd35 17% 34%,#62a65a 34% 51%,#4b91ce 51% 68%,#8764b5 68% 84%,#df7196 84%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  -webkit-text-stroke:.15px rgba(35,35,35,.35);
+  filter:drop-shadow(0 1px 0 rgba(255,255,255,.38));
+}
+.library .handheld-edition {
+  margin-top:3px;
+  font:800 6px/1 var(--font-mono);
+  letter-spacing:.17em;
+  color:#72510b;
+}
+.library .handheld-screw {
+  position:absolute;
+  top:10px;
+  width:7px;height:7px;
+  border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#aeb0a7 0 12%,#555951 38%,#292d28 72%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),0 1px 1px rgba(255,255,255,.45);
+}
+.library .handheld-screw::after {
+  content:"";
+  position:absolute;
+  left:1px;right:1px;top:3px;
+  height:1px;
+  background:rgba(0,0,0,.7);
+  transform:rotate(-35deg);
+}
+.library .handheld-screw.screw-left {left:8px;}
+.library .handheld-screw.screw-right {right:8px;}
+.library .handheld-deck::after {
+  content:"";
+  position:absolute;
+  left:18px;right:18px;bottom:5px;
+  height:1px;
+  background:rgba(0,0,0,.12);
+  box-shadow:0 1px 0 rgba(255,255,255,.25);
+}
+.library .handheld-pikachu .handheld-wordmark {
+  color:#493a12;
+}
+.library .handheld-pikachu .handheld-edition {
+  color:#245a9a;
+}
+@media (max-width:640px) {
+  .library .handheld-brand {transform:scale(.9);}
+  .library .handheld-screw {top:8px;width:6px;height:6px;}
+}
