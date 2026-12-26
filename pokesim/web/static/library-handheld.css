@@ -1,0 +1,173 @@
+/* Physical handheld shells for each Library adventure.
+   Colour selection is assigned deterministically in library.js, so each adventure
+   keeps its own finish across refreshes and live card updates. */
+.library .adventure-card {
+  --handheld-body: #c9c8c0;
+  --handheld-edge: #77776f;
+  --handheld-ink: #343630;
+  --handheld-key: #51436f;
+  position: relative;
+  overflow: hidden;
+  border: 3px solid var(--handheld-edge);
+  border-radius: 18px 18px 28px 28px;
+  background: var(--handheld-body);
+  color: var(--handheld-ink);
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.48),
+              inset -3px -3px 0 rgba(0,0,0,.16),
+              0 5px 0 rgba(0,0,0,.16);
+}
+.library .adventure-card.handheld-dmg {
+  --handheld-body: #c9c8c0;
+  --handheld-edge: #77776f;
+  --handheld-ink: #343630;
+  --handheld-key: #51436f;
+}
+.library .adventure-card.handheld-gbc--atomic-purple { --handheld-body:#76518e; --handheld-edge:#49345e; --handheld-ink:#fff4ff; --handheld-key:#49345e; }
+.library .adventure-card.handheld-gbc--teal { --handheld-body:#42a9a0; --handheld-edge:#24756f; --handheld-ink:#102f31; --handheld-key:#174e58; }
+.library .adventure-card.handheld-gbc--berry { --handheld-body:#d77caa; --handheld-edge:#984e78; --handheld-ink:#3d1730; --handheld-key:#713050; }
+.library .adventure-card.handheld-gbc--kiwi { --handheld-body:#9abf50; --handheld-edge:#5e812e; --handheld-ink:#26351a; --handheld-key:#526c32; }
+.library .adventure-card.handheld-gbc--dandelion { --handheld-body:#e4c94e; --handheld-edge:#9d852a; --handheld-ink:#423716; --handheld-key:#756024; }
+.library .adventure-card.handheld-gbc--grape { --handheld-body:#6651a1; --handheld-edge:#40336f; --handheld-ink:#fff7ff; --handheld-key:#392c68; }
+
+/* Yellow alone gets the unmistakable yellow Pikachu shell and blue controls. */
+.library .adventure-card.handheld-pikachu {
+  --handheld-body:#f2d32f;
+  --handheld-edge:#b38b18;
+  --handheld-ink:#493a12;
+  --handheld-key:#245a9a;
+  border-color:#b38b18;
+  background:
+    radial-gradient(ellipse at 50% 100%, rgba(255,245,155,.32), transparent 55%),
+    #f2d32f;
+}
+.library .adventure-card .card-banner {
+  min-height: 48px;
+  color: var(--handheld-ink);
+  background: color-mix(in srgb, var(--handheld-body) 78%, white);
+  border-bottom: 2px solid color-mix(in srgb, var(--handheld-edge) 75%, transparent);
+}
+.library .adventure-card .card-banner .micro { color: var(--handheld-ink); }
+.library .adventure-card .state-pill {
+  color: var(--handheld-ink);
+  border-color: color-mix(in srgb, var(--handheld-edge) 65%, transparent);
+  background: color-mix(in srgb, var(--handheld-body) 65%, white);
+}
+.library .adventure-card .card-screen {
+  width: calc(100% - 32px);
+  height: auto;
+  min-height: 180px;
+  aspect-ratio: 10 / 9;
+  justify-self: center;
+  margin: 17px 16px 10px;
+  padding: 12px;
+  border: 9px solid #33372d;
+  border-radius: 12px 12px 18px 18px;
+  background: #171b13;
+  box-shadow: inset 2px 2px 0 rgba(255,255,255,.12),
+              0 2px 0 rgba(255,255,255,.32),
+              0 5px 0 rgba(0,0,0,.2);
+}
+.library .adventure-card .card-screen::before { display:none; }
+.library .adventure-card .card-screen img {
+  width: min(100%, 320px);
+  height: auto;
+  aspect-ratio: 10 / 9;
+  object-fit: contain;
+  outline: 0;
+  box-shadow: none;
+}
+.library .adventure-card .card-screen--off {
+  background: #171b13;
+}
+.library .adventure-card .card-screen--off .micro {
+  color: #aebc83;
+  text-align: center;
+}
+
+/* Raised plastic control deck: entirely decorative and never intercepts input. */
+.library .handheld-deck {
+  min-height: 104px;
+  display: grid;
+  grid-template-columns: 76px minmax(0,1fr) 86px;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 18px 13px;
+  color: var(--handheld-ink);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--handheld-body) 90%, white), var(--handheld-body));
+}
+.library .handheld-dpad {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  justify-self: center;
+  background: linear-gradient(135deg,#343735,#171a18);
+  clip-path: polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%);
+  filter: drop-shadow(1px 2px 1px rgba(0,0,0,.35));
+}
+.library .handheld-dpad::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(90deg,transparent 47%,rgba(255,255,255,.12) 50%,transparent 53%);
+}
+.library .handheld-brand {
+  align-self: start;
+  padding-top: 6px;
+  text-align: center;
+  font: 700 9px/1.2 var(--font-mono);
+  letter-spacing: .12em;
+  opacity: .8;
+}
+.library .handheld-buttons {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  transform:rotate(-24deg);
+}
+.library .handheld-buttons i {
+  width:27px;
+  height:27px;
+  border-radius:50%;
+  background:linear-gradient(145deg,color-mix(in srgb,var(--handheld-key) 75%,white),var(--handheld-key) 65%);
+  border:2px solid color-mix(in srgb,var(--handheld-key) 70%,black);
+  box-shadow:0 2px 0 rgba(0,0,0,.28),inset 1px 1px 1px rgba(255,255,255,.35);
+}
+.library .handheld-pikachu .handheld-buttons i { background:linear-gradient(145deg,#397bc1,#174b89); border-color:#123c70; }
+.library .handheld-speaker {
+  grid-column:3;
+  justify-self:end;
+  display:flex;
+  gap:3px;
+  transform:rotate(-24deg);
+  margin-top:-4px;
+}
+.library .handheld-speaker i { width:4px;height:18px;border-radius:4px;background:rgba(0,0,0,.28); }
+.library .adventure-card .card-body {
+  color:var(--ink);
+  background:var(--panel);
+  border-top:1px solid color-mix(in srgb,var(--handheld-edge) 45%,transparent);
+}
+.library .adventure-card .card-body h2 { color:var(--ink); }
+.library .adventure-card .card-actions {
+  background:color-mix(in srgb,var(--handheld-body) 30%,var(--panel));
+  border-top:2px solid color-mix(in srgb,var(--handheld-edge) 48%,transparent);
+  border-radius:0 0 22px 22px;
+}
+.library .adventure-card .card-actions .key {
+  border-color:color-mix(in srgb,var(--handheld-edge) 65%,var(--rule));
+}
+.library .adventure-card .card-actions .key--primary {
+  background:color-mix(in srgb,var(--handheld-body) 24%,var(--panel));
+}
+.library .adventure-card.handheld-pikachu .handheld-brand::before { content:"⚡ "; }
+.library .adventure-card.handheld-pikachu .handheld-brand::after { content:" ⚡"; }
+@media (max-width:640px) {
+  .library .adventure-card { border-radius:15px 15px 23px 23px; }
+  .library .adventure-card .card-screen { width:calc(100% - 24px); margin:12px 12px 8px; }
+  .library .handheld-deck { grid-template-columns:64px minmax(0,1fr) 74px; padding-inline:12px; }
+  .library .handheld-dpad { width:58px;height:58px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .library .adventure-card { transition:none; }
+}
