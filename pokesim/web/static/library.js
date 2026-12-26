@@ -254,7 +254,21 @@
     const hoursText = Number.isInteger(hours) ? `${hours.toLocaleString()}${atLeast ? '+' : ''}` : '—'
     // Always render the progress panel. Unknown values are labelled honestly until a save summary supplies them.
     const collection = summary.collection || {}
-    const gen2 = ['gold', 'silver', 'crystal'].includes(String(game.version || '').toLowerCase())
+    const version = String(game.version || '').toLowerCase()
+    const gen2 = ['gold', 'silver', 'crystal'].includes(version)
+    // Hash the adventure ID into a fixed GBC colour. It feels random across instances,
+    // but never changes when the library re-renders or the browser is refreshed.
+    const gbcColours = ['atomic-purple', 'teal', 'berry', 'kiwi', 'dandelion', 'grape']
+    let shellHash = 2166136261
+    for (const character of String(game.id || game.name || 'pokesim')) {
+      shellHash ^= character.charCodeAt(0)
+      shellHash = Math.imul(shellHash, 16777619)
+    }
+    const shellClass = version === 'yellow' ? 'handheld-pikachu'
+      : gen2 ? `handheld-gbc handheld-gbc--${gbcColours[(shellHash >>> 0) % gbcColours.length]}`
+        : 'handheld-dmg'
+    const shellLabel = version === 'yellow' ? 'Pikachu Edition Game Boy Color'
+      : gen2 ? 'Game Boy Color' : 'Original Game Boy'
     const dexTotal = Number.isInteger(collection.dex_total) ? collection.dex_total : (gen2 ? 251 : 151)
     const dexValue = Number.isInteger(collection.registered)
       ? `${collection.registered.toLocaleString()} <span>/ ${dexTotal.toLocaleString()}</span>`
@@ -299,7 +313,8 @@
         + icon('archive', 'Archive', 'Save, stop, and archive this adventure')
         + icon('settings', 'Settings for', 'Adventure settings')
     // The name is the card's one link. It covers the whole card, and the action row sits above it.
-    return `<article class="adventure-card ${esc(game.version)}" data-adventure-id="${id}"><header class="card-banner"><span class="micro">${esc(gameName(game))}</span><span class="tag state-pill"><i class="lamp"${lamp ? ` data-on="${lamp}"` : ''} aria-hidden="true"></i>${esc(stateLabel(game))}</span></header>${screen}<div class="card-body"><h2 id="card-name-${id}"><a class="card-link" href="${gameUrl(game.id)}"><span class="card-name" title="${name}">${name}</span></a></h2>${progress}${game.archived ? failure : ''}${provenance}${game.state === 'deleting' ? '<p class="card-note">Deletion is incomplete. Retry to finish removing this adventure.</p>' : game.archived ? '<p class="card-note">Archived adventures keep all their saves.</p>' : ''}${strip}</div><div class="card-actions"><div class="card-open${game.archived ? ' card-open--archived' : ''}">${actions}</div></div></article>`
+    const shellDeck = `<div class="handheld-deck" aria-hidden="true"><span class="handheld-dpad"><i></i></span><span class="handheld-brand">${version === 'yellow' ? 'PIKACHU EDITION' : gen2 ? 'GAME BOY COLOR' : 'DOT MATRIX WITH STEREO SOUND'}</span><span class="handheld-buttons"><i></i><i></i></span><span class="handheld-speaker"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>`
+    return `<article class="adventure-card ${esc(game.version)} ${shellClass}" data-shell="${shellLabel}" data-adventure-id="${id}"><header class="card-banner"><span class="micro">${esc(gameName(game))}</span><span class="tag state-pill"><i class="lamp"${lamp ? ` data-on="${lamp}"` : ''} aria-hidden="true"></i>${esc(stateLabel(game))}</span></header>${screen}${shellDeck}<div class="card-body"><h2 id="card-name-${id}"><a class="card-link" href="${gameUrl(game.id)}"><span class="card-name" title="${name}">${name}</span></a></h2>${progress}${game.archived ? failure : ''}${provenance}${game.state === 'deleting' ? '<p class="card-note">Deletion is incomplete. Retry to finish removing this adventure.</p>' : game.archived ? '<p class="card-note">Archived adventures keep all their saves.</p>' : ''}${strip}</div><div class="card-actions"><div class="card-open${game.archived ? ' card-open--archived' : ''}">${actions}</div></div></article>`
   }
   function stoppedLede(game) {
     if (game.state === 'deleting') return 'Deletion is incomplete. Retry to finish removing this adventure.'
