@@ -549,3 +549,106 @@
     linear-gradient(132deg, rgba(255,255,255,.2), transparent 25% 70%, rgba(255,255,255,.055)),
     radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.13));
 }
+
+/* Faithful DMG / Game Boy Color directional pads.
+   Built as one moulded cross with rounded tips, shallow bevels and a thumb cup. */
+.library .handheld-dpad {
+  width: 68px;
+  height: 68px;
+  position: relative;
+  overflow: visible;
+  clip-path: none;
+  border-radius: 0;
+  background: transparent;
+  filter: drop-shadow(0 2px 1px rgba(0,0,0,.42));
+}
+.library .handheld-dpad::before,
+.library .handheld-dpad::after {
+  content: "";
+  position: absolute;
+  display: block;
+  background:
+    linear-gradient(90deg, rgba(0,0,0,.34), transparent 18% 78%, rgba(255,255,255,.12)),
+    linear-gradient(180deg, #555954 0%, #353936 26%, #202421 78%, #151916 100%);
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.18),
+    inset -1px -2px 2px rgba(0,0,0,.38),
+    0 1px 0 rgba(255,255,255,.12);
+}
+.library .handheld-dpad::before {
+  width: 23px;
+  height: 66px;
+  left: 22.5px;
+  top: 1px;
+  border-radius: 5px;
+}
+.library .handheld-dpad::after {
+  width: 66px;
+  height: 23px;
+  left: 1px;
+  top: 22.5px;
+  border-radius: 5px;
+  background:
+    linear-gradient(180deg, rgba(0,0,0,.28), transparent 18% 78%, rgba(255,255,255,.1)),
+    linear-gradient(90deg, #555954 0%, #353936 26%, #202421 78%, #151916 100%);
+}
+.library .handheld-dpad > i {
+  position: absolute;
+  z-index: 2;
+  left: 24px;
+  top: 24px;
+  width: 20px;
+  height: 20px;
+  display: block;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 38% 32%, #626761 0 9%, #343a35 34%, #1d221f 72%, #111512 100%);
+  box-shadow:
+    inset 1px 1px 2px rgba(255,255,255,.2),
+    inset -2px -2px 3px rgba(0,0,0,.65),
+    0 0 0 1px rgba(0,0,0,.35);
+}
+/* The DMG pad is broad, simple and slightly softer, with no printed arrows. */
+.library .adventure-card.handheld-dmg .handheld-dpad::before,
+.library .adventure-card.handheld-pikachu .handheld-dpad::before {
+  background: linear-gradient(90deg,rgba(0,0,0,.3),transparent 20% 80%,rgba(255,255,255,.1)),
+    linear-gradient(180deg,#454944,#292e2a 48%,#171b18);
+  border-radius: 5px;
+}
+.library .adventure-card.handheld-dmg .handheld-dpad::after,
+.library .adventure-card.handheld-pikachu .handheld-dpad::after {
+  background: linear-gradient(180deg,rgba(0,0,0,.26),transparent 20% 80%,rgba(255,255,255,.08)),
+    linear-gradient(90deg,#454944,#292e2a 48%,#171b18);
+  border-radius: 5px;
+}
+.library .adventure-card.handheld-dmg .handheld-dpad > i,
+.library .adventure-card.handheld-pikachu .handheld-dpad > i {
+  background: radial-gradient(circle at 38% 32%,#555b54 0 8%,#303630 36%,#1b201c 75%);
+}
+/* GBC pads have more distinct moulded direction cues and a firmer centre boss. */
+.library .adventure-card[class*="handheld-gbc--"] .handheld-dpad::before,
+.library .adventure-card[class*="handheld-gbc--"] .handheld-dpad::after {
+  background-color: #252a27;
+  background-image:
+    linear-gradient(90deg,transparent 0 42%,rgba(255,255,255,.08) 48%,transparent 54%),
+    linear-gradient(180deg,#626762 0%,#3b403c 22%,#222724 78%,#151a17 100%);
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.24),
+    inset -1px -2px 2px rgba(0,0,0,.45),
+    0 1px 0 rgba(255,255,255,.16);
+}
+.library .adventure-card[class*="handheld-gbc--"] .handheld-dpad > i {
+  width: 21px;
+  height: 21px;
+  left: 23.5px;
+  top: 23.5px;
+  background: radial-gradient(circle at 36% 30%,#707670 0 8%,#414741 34%,#252b27 72%,#171c19 100%);
+  box-shadow: inset 1px 1px 2px rgba(255,255,255,.26),inset -2px -2px 3px rgba(0,0,0,.7),0 0 0 1px rgba(0,0,0,.42);
+}
+@media (max-width:640px) {
+  .library .handheld-dpad { width:60px;height:60px; }
+  .library .handheld-dpad::before { width:21px;height:58px;left:19.5px; }
+  .library .handheld-dpad::after { width:58px;height:21px;left:1px;top:19.5px; }
+  .library .handheld-dpad > i { left:21px;top:21px;width:18px;height:18px; }
+  .library .adventure-card[class*="handheld-gbc--"] .handheld-dpad > i {left:20.5px;top:20.5px;}
+}
