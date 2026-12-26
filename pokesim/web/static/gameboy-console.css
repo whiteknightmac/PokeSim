@@ -516,7 +516,8 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
 /* Recessed power lamp on the left side of the screen bezel, halfway down
    the LCD opening like the original DMG and Game Boy Color hardware. */
 body[data-page="index"] .game-card .bezel {
-  padding-left: 36px;
+  padding-left: 42px;
+  padding-right: 28px;
 }
 body[data-page="index"] .game-card .power-indicator {
   position: absolute;
@@ -594,7 +595,8 @@ body[data-page="index"] .game-card.lcd-gbc .power-indicator::after {
 }
 @media (max-width: 640px) {
   body[data-page="index"] .game-card .bezel {
-    padding-left: 31px;
+    padding-left: 37px;
+    padding-right: 16px;
   }
   body[data-page="index"] .game-card .power-indicator {
     left: 8px;
