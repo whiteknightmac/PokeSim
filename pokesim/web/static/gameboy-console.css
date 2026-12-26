@@ -134,3 +134,18 @@ body[data-page="index"] .game-card.lcd-gbc .screen-well {
 body[data-page="index"] .game-card.lcd-gbc .screen-well img {
   filter: none;
 }
+/* DMG monochrome is selectable for Red, Blue, Yellow, Gold and Silver. */
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
+  background: radial-gradient(ellipse at 48% 42%, rgba(179,194,143,.25), transparent 72%),
+    linear-gradient(145deg, #778665, #9ba982 48%, #68795b);
+}
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.2) brightness(.92);
+}
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
+  opacity: .82;
+  background: repeating-linear-gradient(90deg, rgba(37,54,29,.12) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.085) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.18), transparent 25% 70%, rgba(255,255,255,.04)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.2));
+}
