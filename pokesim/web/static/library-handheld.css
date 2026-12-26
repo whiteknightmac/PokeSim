@@ -818,3 +818,39 @@
     linear-gradient(132deg, rgba(255,255,255,.2), transparent 25% 70%, rgba(255,255,255,.055)),
     radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.13));
 }
+
+
+/* DMG reflective LCD cell structure — the same muted olive treatment as Live.
+   The lattice is attached to the artwork wrapper, never the unused panel area. */
+.library .adventure-card.handheld-dmg .card-screen::after,
+.library .adventure-card.lcd-dmg-monochrome .card-screen::after,
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen::after {
+  content: none;
+  display: none;
+}
+.library .adventure-card.handheld-dmg .card-screen .lcd-image::after,
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after,
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+}
