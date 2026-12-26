@@ -608,3 +608,164 @@ body[data-page="index"] .game-card.lcd-gbc .power-indicator::after {
   }
 }
 
+
+
+/* -------------------------------------------------------------------------
+   Pokémon Yellow: Special Pikachu Edition shell.
+   A dedicated yellow GBC body with warm graphite screen surround, playful
+   red/blue hardware accents and its own Pikachu wordmark. The live stream,
+   palette selection, controls and gameplay behaviour remain untouched.
+   ------------------------------------------------------------------------- */
+body[data-page="index"] .game-card.lcd-pikachu-edition {
+  --gb-shell: #f4d83e;
+  border-color: #b99b27;
+  background:
+    radial-gradient(circle at 13px 13px, rgba(113,83,13,.42) 0 2px, rgba(255,246,174,.75) 2.5px 3.5px, transparent 4px),
+    radial-gradient(circle at calc(100% - 13px) 13px, rgba(113,83,13,.42) 0 2px, rgba(255,246,174,.75) 2.5px 3.5px, transparent 4px),
+    linear-gradient(145deg, rgba(255,255,255,.52), transparent 25% 68%, rgba(126,91,12,.18)),
+    linear-gradient(155deg, #ffed70 0%, #f4d83e 48%, #d9b82c 100%);
+  box-shadow:
+    inset 1px 1px 0 rgba(255,255,255,.68),
+    inset -2px -3px 0 rgba(124,91,12,.2),
+    inset 0 0 0 4px rgba(255,255,255,.12),
+    0 3px 0 rgba(112,83,13,.2),
+    0 13px 26px rgba(80,61,10,.2);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition::after {
+  content: "SPECIAL PIKACHU EDITION";
+  color: #75531a;
+  font-weight: 800;
+  letter-spacing: .2em;
+  text-shadow: 0 1px 0 rgba(255,255,220,.55);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition > .column-head .legend,
+body[data-page="index"] .game-card.lcd-pikachu-edition > .column-head .micro {
+  color: #604817;
+  text-shadow: 0 1px 0 rgba(255,255,255,.35);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel {
+  --screen-bezel: #d9cda0;
+  --screen-bezel-edge: #f8e9ad;
+  --screen-bezel-ink: #51452c;
+  --screen-bezel-muted: #746342;
+  border-color: #a78b39;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.52), transparent 25% 74%, rgba(112,83,18,.12)),
+    linear-gradient(160deg, #fff0a4 0%, #e9d77e 52%, #c9b45e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.72),
+    inset 0 -3px 0 rgba(111,83,19,.2),
+    0 0 0 2px rgba(92,69,19,.12),
+    0 5px 10px rgba(80,61,10,.16);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-head h2,
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-head .legend,
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-head .micro,
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-head .coords,
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-head .game-clock {
+  color: #594a2b;
+  text-shadow: 0 1px 0 rgba(255,255,255,.4);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-key {
+  border-color: #9f8437;
+  background: linear-gradient(#fff0a6, #d8c16b);
+  color: #514323;
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.65), 0 2px 0 #92782e;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .screen-well {
+  border-color: #37332b !important;
+  background:
+    linear-gradient(145deg, rgba(255,255,255,.12), transparent 18% 76%, rgba(0,0,0,.3)),
+    linear-gradient(160deg, #77715d 0%, #4b473b 44%, #302d26 100%) !important;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,244,196,.22),
+    inset 0 3px 9px rgba(0,0,0,.48),
+    0 0 0 1px rgba(78,59,18,.65),
+    0 2px 0 rgba(255,255,255,.24);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel::before {
+  content: "";
+  display: block;
+  height: 4px;
+  margin: -1px 2px 8px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #d72d36 0 48%, #f5e7bb 48% 52%, #2872c9 52% 100%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.48);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel::after {
+  content: "GAME BOY  COLOR  •  PIKACHU";
+  display: block;
+  margin: 10px 2px 0;
+  color: #5b4925;
+  font: 900 10px/1 var(--font-panel);
+  letter-spacing: .12em;
+  text-align: center;
+  text-shadow: 0 1px 0 rgba(255,255,255,.5);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-foot {
+  border-top-color: rgba(106,82,29,.24);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-foot .activity,
+body[data-page="index"] .game-card.lcd-pikachu-edition .bezel-foot .mode {
+  color: #5d4b28;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .power-indicator {
+  border-color: #6e1116;
+  box-shadow:
+    0 0 0 2px rgba(86,65,22,.5),
+    0 0 4px 2px rgba(239,42,48,.72),
+    0 0 10px 3px rgba(220,25,34,.25),
+    inset 0 0 1px rgba(255,255,255,.85);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .power-indicator::after {
+  color: #66532c;
+  text-shadow: 0 1px 0 rgba(255,255,255,.65);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .power-indicator::before {
+  background:
+    linear-gradient(135deg, transparent 0 35%, rgba(205,43,48,.7) 36% 44%, transparent 45%) 0 50% / 10px 12px no-repeat,
+    linear-gradient(45deg, transparent 0 35%, rgba(39,105,193,.62) 36% 44%, transparent 45%) 8px 50% / 10px 12px no-repeat;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .deck.controls {
+  border-color: #c5a638;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.4), transparent 38%),
+    linear-gradient(145deg, #f7e477, #dfc34a);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), inset 0 -2px 0 rgba(130,99,19,.12);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .deck.controls .key {
+  border-color: #a98c36;
+  background: linear-gradient(180deg, #fff2a8, #ddc66b);
+  color: #55451f;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.68), 0 2px 0 #a18432;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .deck.controls .key--primary {
+  border-color: #a91e29;
+  background: linear-gradient(180deg, #ed5960, #b91f2c);
+  color: #fff8e5;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.38), 0 2px 0 #7e1720;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .deck.controls #pause {
+  border-color: #1d579d;
+  background: linear-gradient(180deg, #5d9be5, #2867b7);
+  color: #fff;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.42), 0 2px 0 #19477e;
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .live-speed {
+  border-color: #b99b3a;
+  background: rgba(255,248,198,.72);
+}
+body[data-page="index"] .game-card.lcd-pikachu-edition .live-speed-label,
+body[data-page="index"] .game-card.lcd-pikachu-edition .live-speed select {
+  color: #5d4b28;
+}
+@media (max-width: 640px) {
+  body[data-page="index"] .game-card.lcd-pikachu-edition::after {
+    font-size: 8px;
+    letter-spacing: .13em;
+  }
+  body[data-page="index"] .game-card.lcd-pikachu-edition .bezel::after {
+    font-size: 7px;
+    letter-spacing: .08em;
+  }
+}
