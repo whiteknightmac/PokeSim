@@ -140,8 +140,8 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
   background: #9ba982;
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img {
-  /* Restore the subdued olive-green DMG phosphor tint in monochrome mode. */
-  filter: grayscale(1) sepia(.58) hue-rotate(34deg) saturate(.72) contrast(1.18) brightness(.94);
+  /* Match the Adventure screen: grayscale source, with olive LCD supplied by the overlay. */
+  filter: grayscale(1) contrast(1.18) brightness(.94);
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   opacity: .78;
@@ -498,12 +498,12 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
    grid, soft reflection and edge falloff for both DMG palette modes. */
 body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
-  background-color: transparent !important;
+  background-color: #9ba982 !important;
   background-image:
-    radial-gradient(circle, rgba(25,39,19,.42) 0 .7px, transparent .9px),
-    repeating-linear-gradient(0deg, rgba(25,39,19,.055) 0 1px, transparent 1px 3px),
-    linear-gradient(132deg, rgba(255,255,255,.19), transparent 25% 70%, rgba(255,255,255,.055)),
-    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.2)) !important;
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18)) !important;
   background-size: 3px 3px, auto, auto, auto;
   opacity: .86;
   mix-blend-mode: multiply;
