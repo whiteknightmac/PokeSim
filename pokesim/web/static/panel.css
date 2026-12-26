@@ -1627,3 +1627,153 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
   .filters :is(button[aria-pressed="true"], button[aria-selected="true"], a[aria-current]) { outline: 2px solid Highlight; outline-offset: -2px; }
   .segmented button[aria-pressed="true"] { outline: 2px solid Highlight; }
 }
+
+
+/* ==========================================================================
+   POKESIM FOREST-GREEN HANDHELD MASTHEAD
+   Shared across the Library, Live, Pokédex, PC, Trading, Journal, Stats,
+   event, account and desktop screens. Page-specific layouts remain intact.
+   ========================================================================== */
+.rail {
+  background:
+    linear-gradient(180deg, rgba(225,235,205,.12), transparent 44%),
+    linear-gradient(110deg, #526b45 0%, #40583a 52%, #354a32 100%) !important;
+  border-bottom: 3px solid #263b2b !important;
+  box-shadow: 0 3px 0 rgba(20,34,22,.28), 0 7px 18px rgba(20,34,22,.2);
+}
+.rail-inner {
+  min-height: 70px;
+  align-items: center;
+  gap: clamp(12px, 2.4vw, 28px);
+}
+.rail .brandplate {
+  min-height: 44px;
+  gap: 11px;
+  padding: 7px 16px 7px 0;
+  position: relative;
+  color: #f0efd9;
+}
+.rail .brandplate .mark {
+  width: 36px;
+  height: 36px;
+  border: 2px solid #405b35;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #78945e, #4f7041 68%, #3d5c34);
+  box-shadow: inset 1px 1px 0 rgba(255,255,255,.55), inset -2px -2px 0 rgba(0,0,0,.16), 0 2px 0 rgba(42,58,34,.22);
+}
+.rail .brandplate .mark::before {
+  inset: 5px 5px 15px;
+  border: 1px solid rgba(43,62,35,.35);
+  background: linear-gradient(135deg,#dce7c4,#aabd91);
+  box-shadow: inset 0 1px 2px rgba(255,255,255,.7);
+}
+.rail .brandplate .mark::after {
+  left: 13px;
+  bottom: 5px;
+  width: 7px;
+  height: 5px;
+  border-radius: 1px;
+  background: #e0e9c8;
+  box-shadow: 0 0 0 1px rgba(37,56,30,.3);
+}
+.rail .brandplate .wordmark {
+  color: #f0efd9;
+  font: 900 19px/1 var(--font-panel);
+  letter-spacing: .12em;
+  text-shadow: 0 1px 2px rgba(13,25,15,.45);
+}
+.rail .brandplate .model {
+  margin-top: 4px;
+  color: #c3d0a8;
+  font-size: 9px;
+  letter-spacing: .13em;
+}
+.rail .breadcrumb {
+  border-left-color: rgba(220,231,193,.3);
+}
+.rail .breadcrumb > a { color: #c3d0a8; }
+.rail .breadcrumb > a:hover { color: #fffbe8; }
+.rail .adventure-switch select { color: #f0efd9; }
+.rail .adventure-switch select:hover { background: rgba(224,232,202,.14); border-color: rgba(220,231,193,.35); }
+.rail .adventure-switch::after { color: #c3d0a8; }
+.rail nav:not(.breadcrumb) a,
+.rail nav:not(.breadcrumb) a:first-child,
+.rail nav:not(.breadcrumb) a:last-child {
+  min-height: 40px;
+  padding-inline: clamp(10px, 1.45vw, 17px);
+  border: 1px solid rgba(220,231,193,.25);
+  border-radius: 4px;
+  background: linear-gradient(180deg,rgba(224,232,202,.2),rgba(19,35,22,.12));
+  color: #e5e9cf;
+  font: 800 11px/1 var(--font-panel);
+  letter-spacing: .1em;
+  text-shadow: 0 1px 2px rgba(15,27,16,.4);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(12,24,14,.18);
+}
+.rail nav:not(.breadcrumb) a:hover {
+  background: #687f55;
+  border-color: #b0c398;
+  color: #fffbe8;
+}
+.rail nav:not(.breadcrumb) a[aria-current],
+.rail nav:not(.breadcrumb) a[aria-current="page"] {
+  background: linear-gradient(180deg,#9aaa78,#71885a);
+  border-color: #283f2b;
+  color: #263a29;
+  text-shadow: 0 1px 0 rgba(255,255,255,.22);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(35,55,29,.22), 0 2px 0 rgba(15,28,17,.22);
+}
+.rail nav:not(.breadcrumb) a[aria-current]:hover { color: #263a29; }
+.rail .connection { color: #dfe8c8; font-weight: 700; }
+.rail .connection .lamp {
+  width: 8px;
+  height: 8px;
+  border: 1px solid rgba(220,231,193,.5);
+}
+.rail .rail-key {
+  background: linear-gradient(180deg,rgba(224,232,202,.2),rgba(19,35,22,.12));
+  border-color: rgba(220,231,193,.35);
+  color: #e5e9cf;
+}
+.rail .rail-key:hover { background: #687f55; color: #fffbe8; }
+.rail .rail-key-note { color: var(--ink); }
+
+@media (max-width: 860px) {
+  .rail-inner { gap: var(--s2) var(--s3); }
+}
+@media (max-width: 700px) {
+  .rail-inner {
+    min-height: 0;
+    flex-wrap: wrap;
+    gap: 0 12px;
+    padding-block: 8px 0;
+  }
+  .rail .brandplate { min-height: 43px; padding-right: 8px; }
+  .rail .brandplate .mark { width: 31px; height: 31px; }
+  .rail nav:not(.breadcrumb) {
+    order: 3;
+    flex: 1 0 100%;
+    margin: 0;
+    padding: 7px 0 8px;
+    overflow: visible;
+  }
+  .rail nav:not(.breadcrumb) a,
+  .rail nav:not(.breadcrumb) a:first-child,
+  .rail nav:not(.breadcrumb) a:last-child {
+    min-height: 37px;
+    padding-inline: 7px;
+    font-size: 10px;
+  }
+  .rail .connection {
+    margin-left: auto;
+    width: auto;
+    min-width: 0;
+    font-size: 8px;
+  }
+}
+@media (max-width: 380px) {
+  .rail .brandplate .wordmark { font-size: 17px; }
+  .rail nav:not(.breadcrumb) { gap: 4px; }
+  .rail nav:not(.breadcrumb) a,
+  .rail nav:not(.breadcrumb) a:last-child { letter-spacing: .04em; }
+}
