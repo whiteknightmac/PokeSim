@@ -758,3 +758,97 @@
   .library .adventure-card .card-banner .micro { font-size: 13px; }
   .library .adventure-card .card-banner .state-pill { font-size: 9px; }
 }
+
+
+/* Reflective Game Boy Color TFT — shared visual treatment with the Live screen.
+   Keep the physical screen surround intact; the grey highlight veil and
+   visible LCD cell lattice are confined to the actual game artwork. */
+.library .adventure-card .card-screen .lcd-image {
+  position: relative;
+  display: inline-block;
+  width: min(100%, 320px);
+  max-width: 100%;
+  vertical-align: top;
+  line-height: 0;
+}
+.library .adventure-card .card-screen .lcd-image img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 10 / 9;
+  object-fit: contain;
+  filter: none;
+}
+.library .adventure-card[class*="handheld-gbc--"]:not(.lcd-dmg-monochrome) .card-screen img,
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen img {
+  /* Preserve native colour; selectively mute only bright reflective highlights. */
+  filter: url("#gbc-reflective-tft");
+}
+.library .adventure-card[class*="handheld-gbc--"]:not(.lcd-dmg-monochrome) .card-screen::after,
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen::after {
+  content: none;
+  display: none;
+}
+.library .adventure-card[class*="handheld-gbc--"]:not(.lcd-dmg-monochrome) .card-screen .lcd-image::after,
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(90deg, rgba(24,33,26,.25) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(24,33,26,.21) 0 1px, transparent 1px 3px),
+    radial-gradient(circle, rgba(34,43,35,.2) 0 .45px, transparent .8px),
+    linear-gradient(128deg, rgba(235,239,225,.09) 0%, rgba(223,228,215,.02) 18%, transparent 43% 72%, rgba(32,39,32,.06) 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 59%, rgba(34,42,34,.09) 100%);
+  background-size: 3px 3px, 3px 3px, 3px 3px, auto, auto;
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen {
+  background:
+    radial-gradient(ellipse at 48% 42%, rgba(185,205,157,.16), transparent 72%),
+    linear-gradient(145deg, #66745d, #899478 48%, #596950);
+}
+.library .adventure-card.handheld-pikachu:not(.lcd-dmg-monochrome) .card-screen::before {
+  background:
+    linear-gradient(132deg, rgba(255,255,255,.2), transparent 25% 70%, rgba(255,255,255,.055)),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.13));
+}
+
+
+/* DMG reflective LCD cell structure — the same muted olive treatment as Live.
+   The lattice is attached to the artwork wrapper, never the unused panel area. */
+.library .adventure-card.handheld-dmg .card-screen::after,
+.library .adventure-card.lcd-dmg-monochrome .card-screen::after {
+  content: none;
+  display: none;
+}
+.library .adventure-card.handheld-dmg .card-screen .lcd-image::after,
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+}

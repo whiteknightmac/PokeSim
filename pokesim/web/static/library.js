@@ -293,7 +293,7 @@
     // A message that comes and goes lies over the foot of the picture, so the card keeps its height.
     const message = !game.archived && (failure || waiting) ? `<div class="card-message">${failure}${waiting}</div>` : ''
     const screen = active
-      ? `<div class="card-screen"><img src="${gameUrl(game.id)}frame.jpg" alt="${name} game screen" loading="lazy" width="160" height="144">${message}</div>`
+      ? `<div class="card-screen"><span class="lcd-image"><img src="${gameUrl(game.id)}frame.jpg" alt="${name} game screen" loading="lazy" width="160" height="144"></span>${message}</div>`
       : `<div class="card-screen card-screen--off"><span class="micro">${game.archived ? 'Archived' : game.state === 'failed' ? 'Failed to start. Saves kept' : transitional ? esc(stateLabel(game)) + '…' : 'Stopped. Saves kept'}</span>${message}</div>`
     const blocked = transitional ? 'disabled data-blocked' : ''
     const icon = (action, label, title, drawing = action) => `<button type="button" class="key card-icon card-${action}" data-action="${action}" data-id="${id}" data-owner ${blocked} aria-label="${label} ${name}" title="${title}">${svg(drawing)}</button>`

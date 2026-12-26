@@ -12,15 +12,32 @@
 <link rel="stylesheet" href="/static/tokens.css?v=dark-2">
 <link rel="stylesheet" href="/static/panel.css?v=forest-4">
 <link rel="stylesheet" href="/static/panel-library.css?v=r0716b-1">
-<script src="/static/library.js?v=dmg-1" defer></script>
+<script src="/static/library.js?v=tft-1" defer></script>
 <script src="/static/accounts.js?v=session-1" defer></script>
 <script src="/static/inbox.js?v=session-1" defer></script>
 <link rel="stylesheet" href="/static/retro-game.css?v=2">
 <link rel="stylesheet" href="/static/adventure-selection.css?v=1">
-<link rel="stylesheet" href="/static/library-handheld.css?v=12">
+<link rel="stylesheet" href="/static/library-handheld.css?v=tft-1">
 <link rel="stylesheet" href="/static/library-home.css?v=5">
 </head>
 <body class="library" data-trainer-names="${trainer_names}" data-page="${page}" data-adventure="${adventure_id}">
+<!-- Shared luminance-selective grey veil for the reflective, non-backlit GBC TFT. -->
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;overflow:hidden">
+  <filter id="gbc-reflective-tft" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+    <feColorMatrix in="SourceGraphic" type="matrix" values="
+      0 0 0 0 0
+      0 0 0 0 0
+      0 0 0 0 0
+      .2126 .7152 .0722 0 0" result="luminance-mask"/>
+    <feComponentTransfer in="luminance-mask" result="highlight-mask">
+      <feFuncA type="table" tableValues="0 0 0 0 .02 .08 .24 .48 .72 .88 .94 1"/>
+    </feComponentTransfer>
+    <feFlood flood-color="#a7aca1" flood-opacity=".55" result="lcd-grey"/>
+    <feComposite in="lcd-grey" in2="highlight-mask" operator="in" result="grey-highlights"/>
+    <feComposite in="grey-highlights" in2="SourceGraphic" operator="over"/>
+  </filter>
+</svg>
+
 <a class="skip-link" href="#main">Skip to content</a>
 
 <header class="rail">
