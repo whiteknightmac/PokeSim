@@ -90,3 +90,47 @@ body[data-page="index"] #journey-progress .stat:last-child { padding-right: 4px;
 @media (prefers-reduced-motion: reduce) {
   body[data-page="index"] .game-card .deck.controls .key { transition: none; }
 }
+
+/* Live LCD treatment mirrors the Library handheld screens.
+   The image remains the original stream; only CSS presentation changes. */
+body[data-page="index"] .game-card .screen-well {
+  box-shadow:
+    inset 0 0 0 2px rgba(207,218,174,.18),
+    inset 0 5px 12px rgba(17,27,14,.42),
+    inset 0 0 18px rgba(0,0,0,.2);
+}
+body[data-page="index"] .game-card .screen-well::before {
+  z-index: 2;
+  background:
+    repeating-linear-gradient(90deg, rgba(28,43,31,.075) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(28,43,31,.055) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.15), transparent 25% 70%, rgba(255,255,255,.04)),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.12));
+  opacity: .72;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well {
+  background:
+    radial-gradient(ellipse at 48% 42%, rgba(179,194,143,.22), transparent 72%),
+    linear-gradient(145deg, #778665, #9ba982 48%, #68795b);
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.16) brightness(.94);
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well::before {
+  background:
+    repeating-linear-gradient(90deg, rgba(37,54,29,.105) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 58%, rgba(23,36,19,.16));
+  opacity: .68;
+}
+body[data-page="index"] .game-card.lcd-gbc .screen-well {
+  background:
+    radial-gradient(ellipse at 48% 42%, rgba(185,205,157,.16), transparent 72%),
+    linear-gradient(145deg, #66745d, #899478 48%, #596950);
+}
+body[data-page="index"] .game-card.lcd-gbc .screen-well img {
+  filter: none;
+}
