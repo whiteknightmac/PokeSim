@@ -1871,3 +1871,26 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
     color: #E6EEDC;
   }
 }
+
+
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] .rail {
+    background:
+      linear-gradient(180deg, rgba(225,235,205,.12), transparent 44%),
+      linear-gradient(110deg, #526b45 0%, #40583a 52%, #354a32 100%) !important;
+    border-bottom-color: #263b2b !important;
+  }
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a,
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a:first-child,
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a:last-child {
+    border-color: rgba(220,231,193,.25);
+    background: linear-gradient(180deg,rgba(224,232,202,.2),rgba(19,35,22,.12));
+    color: #e5e9cf;
+  }
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current],
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current="page"] {
+    background: linear-gradient(180deg,#9aaa78,#71885a);
+    border-color: #283f2b;
+    color: #263a29;
+  }
+}
