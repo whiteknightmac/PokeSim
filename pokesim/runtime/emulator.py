@@ -271,7 +271,7 @@ class EmulatorBase:
             # While a Live viewer is connected, step at the stream's cadence instead of
             # taking four-frame background chunks. At 1x and 30 FPS this is two emulated
             # frames per step; slower speeds use smaller steps to preserve smooth playback.
-            watch_chunk = (max(1, round(FRAMES_PER_SECOND * speed / max(1, config.STREAM_FPS)))
+            watch_chunk = (max(1, round(config.EMULATOR_FPS * speed / max(1, config.STREAM_FPS)))
                            if watching and speed > 0 else CHUNK)
             k = min(1 if audible else watch_chunk, n)
             observing = (self.frame + k) // SNAPSHOT_EVERY != self.frame // SNAPSHOT_EVERY
@@ -310,7 +310,7 @@ class EmulatorBase:
         speed = 1 if self.manual_mode else self.speed
         if speed <= 0:
             return
-        self._target = getattr(self, '_target', time.perf_counter()) + k / 60.0 / speed
+        self._target = getattr(self, '_target', time.perf_counter()) + k / config.EMULATOR_FPS / speed
         now = time.perf_counter()
         if self._target - now > 1.0 or now - self._target > 1.0:
             self._target = now
