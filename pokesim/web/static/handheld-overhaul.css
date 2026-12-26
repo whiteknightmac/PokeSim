@@ -447,3 +447,163 @@ footer.plate-foot { margin-top: clamp(40px, 7vw, 80px); border-top-width: 4px; }
 @media (forced-colors: active) {
   .handheld-home-hero, .handheld-menu-tile, .adventure-card, .panel, .key { border: 2px solid ButtonText !important; box-shadow: none !important; }
 }
+
+
+/* Adventure selection: each save is presented as a collectible GB/GBC cartridge. */
+.adventure-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: clamp(18px, 2vw, 26px);
+  align-items: stretch;
+}
+.adventure-card {
+  position: relative;
+  isolation: isolate;
+  border: 3px solid #344b38 !important;
+  border-radius: 9px 9px 6px 6px !important;
+  background: linear-gradient(155deg, var(--panel), var(--panel-2)) !important;
+  box-shadow: 0 5px 0 #344b38, 0 10px 20px rgba(10, 30, 18, .18), inset 0 0 0 2px rgba(255,255,220,.16) !important;
+}
+.adventure-card::before,
+.adventure-card::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  width: 9px;
+  height: 9px;
+  border: 2px solid rgba(24,55,43,.55);
+  border-radius: 50%;
+  background: rgba(246,240,210,.55);
+  pointer-events: none;
+}
+.adventure-card::before { left: 9px; }
+.adventure-card::after { right: 9px; }
+.adventure-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 9px 0 #344b38, 0 15px 24px rgba(10,30,18,.2), inset 0 0 0 2px rgba(255,255,220,.2) !important;
+}
+.card-banner {
+  min-height: 54px;
+  padding: 12px 28px 10px;
+  border-bottom: 3px solid #344b38;
+  background: linear-gradient(180deg, #d5dfb7, #b7c991) !important;
+  color: #203b2b;
+}
+.card-banner > .micro {
+  color: #203b2b;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+.card-banner .state-pill {
+  color: #203b2b;
+  border-color: rgba(32,59,43,.48);
+  background: rgba(246,240,210,.72);
+}
+.card-screen {
+  position: relative;
+  min-height: 188px;
+  padding: 17px 18px 18px;
+  border-bottom: 3px solid #344b38;
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.035), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(200,223,145,.045) 0 1px, transparent 1px 4px),
+    #182a20;
+}
+.card-screen::before {
+  position: absolute;
+  z-index: 1;
+  top: 7px;
+  left: 12px;
+  padding: 3px 7px;
+  border: 1px solid rgba(200,223,145,.28);
+  background: rgba(12,25,18,.72);
+  color: #d5dfb7;
+  content: "GAME BOY  •  GEN I";
+  font: 800 8px/1.2 var(--font-mono);
+  letter-spacing: .12em;
+  pointer-events: none;
+}
+.adventure-card.gold .card-screen::before,
+.adventure-card.silver .card-screen::before,
+.adventure-card.crystal .card-screen::before {
+  content: "GAME BOY COLOR  •  GEN II";
+}
+.card-screen img {
+  position: relative;
+  z-index: 0;
+  width: 100%;
+  min-height: 150px;
+  max-height: 220px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  filter: saturate(1.04);
+}
+.card-screen--off {
+  background:
+    radial-gradient(ellipse at 50% 55%, rgba(167,203,126,.19), transparent 62%),
+    repeating-linear-gradient(0deg, rgba(200,223,145,.045) 0 1px, transparent 1px 4px),
+    #182a20;
+}
+.card-screen--off .micro {
+  position: relative;
+  z-index: 1;
+  margin-top: 17px;
+  border: 1px solid rgba(200,223,145,.42);
+  background: rgba(12,25,18,.55);
+  color: #e2e9c8;
+  font-weight: 800;
+}
+.adventure-card.red .card-banner { background: linear-gradient(180deg, #e8c5b4, #d69a83) !important; }
+.adventure-card.blue .card-banner { background: linear-gradient(180deg, #c4d4e8, #91afd2) !important; }
+.adventure-card.yellow .card-banner { background: linear-gradient(180deg, #eee0a9, #d8c36d) !important; }
+.adventure-card.gold .card-banner { background: linear-gradient(180deg, #f0df9c, #d9b85d) !important; }
+.adventure-card.silver .card-banner { background: linear-gradient(180deg, #dce1e5, #aebbc6) !important; }
+.adventure-card.crystal .card-banner { background: linear-gradient(180deg, #c4e1e3, #83bfc3) !important; }
+.adventure-card.red .card-banner,
+.adventure-card.blue .card-banner,
+.adventure-card.yellow .card-banner,
+.adventure-card.gold .card-banner,
+.adventure-card.silver .card-banner,
+.adventure-card.crystal .card-banner { color: #203b2b; }
+.card-body {
+  padding: 17px 18px 18px;
+  gap: 13px;
+}
+.card-body h2 {
+  font-size: clamp(18px, 1.7vw, 21px);
+  letter-spacing: .035em;
+}
+.card-name { color: var(--ink); }
+.card-strip {
+  padding-top: 13px;
+  border-top: 2px dashed rgba(65,91,61,.35);
+}
+.card-actions {
+  padding: 12px 14px 14px;
+  border-top: 2px solid rgba(65,91,61,.24);
+  background: rgba(70,104,67,.08);
+}
+.card-actions .card-open {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.card-actions .key {
+  min-height: 40px;
+  border-radius: 3px !important;
+}
+.card-actions .card-icon {
+  min-width: 42px;
+  background: var(--panel);
+}
+.card-actions .key--primary {
+  background: var(--ok);
+}
+@media (max-width: 640px) {
+  .adventure-grid { grid-template-columns: 1fr; gap: 18px; }
+  .card-screen { min-height: 165px; }
+  .card-screen img { min-height: 130px; }
+}
