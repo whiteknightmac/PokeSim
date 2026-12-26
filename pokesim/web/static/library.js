@@ -256,16 +256,16 @@
     const collection = summary.collection || {}
     const progressItems = []
     if (Number.isInteger(collection.registered) && Number.isInteger(collection.dex_total)) {
-      progressItems.push(\`<div class="card-progress-item"><dt>Pokédex</dt><dd>\${collection.registered.toLocaleString()} <span>/ \${collection.dex_total.toLocaleString()}</span></dd></div>\`)
+      progressItems.push(`<div class="card-progress-item"><dt>Pokédex</dt><dd>${collection.registered.toLocaleString()} <span>/ ${collection.dex_total.toLocaleString()}</span></dd></div>`)
     }
     if (Number.isInteger(collection.shinies_held)) {
-      progressItems.push(\`<div class="card-progress-item"><dt>Shinies held</dt><dd>\${collection.shinies_held.toLocaleString()}</dd></div>\`)
+      progressItems.push(`<div class="card-progress-item"><dt>Shinies held</dt><dd>${collection.shinies_held.toLocaleString()}</dd></div>`)
     }
     if (Number.isInteger(collection.league_wins)) {
-      progressItems.push(\`<div class="card-progress-item"><dt>League wins</dt><dd>\${collection.league_wins.toLocaleString()}</dd></div>\`)
+      progressItems.push(`<div class="card-progress-item"><dt>League wins</dt><dd>${collection.league_wins.toLocaleString()}</dd></div>`)
     }
     const progress = progressItems.length
-      ? \`<dl class="card-progress" aria-label="Recorded adventure progress">\${progressItems.join('')}</dl>\`
+      ? `<dl class="card-progress" aria-label="Recorded adventure progress">${progressItems.join('')}</dl>`
       : ''
     const strip = game.archived && hoursText === '—' ? ''
       : `<dl class="card-strip" aria-live="off"><div class="card-played"><dt class="micro"><span title="Hours played">Hours<span class="vh"> played</span></span></dt><dd class="readout">${hoursText}</dd></div>${game.archived ? '' : Object.entries(RESOURCES).map(resourceCell).join('')}</dl>`
