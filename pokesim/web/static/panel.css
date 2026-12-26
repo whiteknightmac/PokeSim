@@ -1777,3 +1777,27 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
   .rail nav:not(.breadcrumb) a,
   .rail nav:not(.breadcrumb) a:last-child { letter-spacing: .04em; }
 }
+
+
+/* Keep the forest finish above the shared retro menu's neutral defaults. */
+.rail.rail nav:not(.breadcrumb) a,
+.rail.rail nav:not(.breadcrumb) a:first-child,
+.rail.rail nav:not(.breadcrumb) a:last-child {
+  border: 1px solid rgba(220,231,193,.25);
+  background: linear-gradient(180deg,rgba(224,232,202,.2),rgba(19,35,22,.12));
+  color: #e5e9cf;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(12,24,14,.18);
+}
+.rail.rail nav:not(.breadcrumb) a:hover {
+  background: #687f55;
+  border-color: #b0c398;
+  color: #fffbe8;
+}
+.rail.rail nav:not(.breadcrumb) a[aria-current],
+.rail.rail nav:not(.breadcrumb) a[aria-current="page"] {
+  background: linear-gradient(180deg,#9aaa78,#71885a);
+  border-color: #283f2b;
+  color: #263a29;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(35,55,29,.22), 0 2px 0 rgba(15,28,17,.22);
+}
+.rail.rail nav:not(.breadcrumb) a[aria-current]:hover { color: #263a29; }
