@@ -21,7 +21,7 @@
 <link rel="alternate" type="application/atom+xml" title="pokesim events" href="${game_base}/feed.xml">
 <link rel="stylesheet" href="${game_base}/static/types.css?v=glow-2">
 <link rel="stylesheet" href="${game_base}/static/retro-game.css?v=2">
-<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=23">
+<link rel="stylesheet" href="${game_base}/static/gameboy-console.css?v=24">
 </head>
 <body data-page="index">
 <a class="skip-link" href="#main">Skip to the live adventure.</a>
@@ -73,7 +73,7 @@ ${library_nav}<nav aria-label="Main navigation"><a href="${game_base}/" aria-cur
   <path fill="#29221b" d="M15 22h3v2h-3zM13 25h2v1h-2zM18 25h2v1h-2z"/>
 </svg>
 </span>
-<div class="screen-well" id="screen" tabindex="0" role="group" aria-label="Game screen. Keys play while it has focus."><img id="stream" alt="Live Pokémon game"></div>
+<div class="screen-well" id="screen" tabindex="0" role="group" aria-label="Game screen. Keys play while it has focus."><span class="lcd-image"><img id="stream" alt="Live Pokémon game"></span></div>
 <div class="bezel-foot"><span class="activity" id="game-activity">The adventure is loading…</span><span class="mode" id="play-status" role="status"><i class="lamp" data-on="ok" aria-hidden="true"></i><span id="control-mode">AI is playing</span></span></div>
 </div>
 <div class="deck controls"><button id="take-control" class="key key--primary">Take control</button><button id="pause" class="key" title="Pause the game and AI">Pause</button><button id="save" class="key" title="Save a checkpoint now. Progress also saves automatically.">Save now</button><label class="live-speed" title="Speed for this adventure. Manual play runs at 1×."><span class="live-speed-label" aria-hidden="true">Speed</span><select id="simulation-speed" aria-label="Simulation speed"><option value="0.5">0.5×</option><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option><option value="8">8×</option><option value="16">16×</option><option value="0">Max</option></select></label><button id="sound" class="key" aria-pressed="false" title="Toggle game audio at the current simulation speed">Sound: Off</button><span id="sound-status" class="micro" role="status" hidden></span>${save_export_control}</div>
