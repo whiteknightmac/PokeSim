@@ -876,3 +876,22 @@ body[data-page="index"] .game-card .pikachu-bezel-sprite {
 body[data-page="index"] .game-card.lcd-pikachu-edition .pikachu-bezel-sprite {
   display: block;
 }
+
+
+/* Sharper reflective TFT pixel structure.
+   The streamed image is integer-upscaled; this 3px lattice makes each
+   source pixel read as an individual LCD cell without touching the bezel
+   or the unused area around the image. */
+body[data-page="index"] .game-card.lcd-gbc .lcd-image::after,
+body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(24,33,26,.25) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(24,33,26,.21) 0 1px, transparent 1px 3px),
+    radial-gradient(circle, rgba(34,43,35,.2) 0 .45px, transparent .8px),
+    linear-gradient(128deg, rgba(235,239,225,.09) 0%, rgba(223,228,215,.02) 18%, transparent 43% 72%, rgba(32,39,32,.06) 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 59%, rgba(34,42,34,.09) 100%);
+  background-size: 3px 3px, 3px 3px, 3px 3px, auto, auto;
+  opacity: .78;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
