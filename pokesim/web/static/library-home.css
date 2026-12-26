@@ -189,3 +189,29 @@
 @media (prefers-reduced-motion: reduce) {
   .library [data-view="library"] #new-adventure { transition: none; }
 }
+
+/* Restore the soft DMG-green chassis backdrop behind the Library.
+   Keep the handheld shells and cream instrument panels as the foreground. */
+body.library {
+  background-color: #9ba982;
+  background-image:
+    radial-gradient(rgba(37, 49, 28, .12) .55px, transparent .65px),
+    linear-gradient(145deg, #aab795 0%, #9ba982 48%, #8d9a75 100%);
+  background-size: 4px 4px, 100% 100%;
+}
+[data-theme="dark"] body.library {
+  background-color: #343e2e;
+  background-image:
+    radial-gradient(rgba(210, 225, 185, .07) .55px, transparent .65px),
+    linear-gradient(145deg, #46533d 0%, #343e2e 52%, #293326 100%);
+  background-size: 4px 4px, 100% 100%;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] body.library {
+    background-color: #343e2e;
+    background-image:
+      radial-gradient(rgba(210, 225, 185, .07) .55px, transparent .65px),
+      linear-gradient(145deg, #46533d 0%, #343e2e 52%, #293326 100%);
+    background-size: 4px 4px, 100% 100%;
+  }
+}
