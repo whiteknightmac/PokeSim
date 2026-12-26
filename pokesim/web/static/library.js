@@ -252,21 +252,21 @@
     // announces its changes, and a reading that moves every few seconds must not be one of them.
     const {played_hours: hours, played_at_least: atLeast} = summary.collection || {}
     const hoursText = Number.isInteger(hours) ? `${hours.toLocaleString()}${atLeast ? '+' : ''}` : '—'
-    // Use only collection figures the saved summary actually contains. Older saves may not have a complete snapshot.
+    // Always render the progress panel. Unknown values are labelled honestly until a save summary supplies them.
     const collection = summary.collection || {}
-    const progressItems = []
-    if (Number.isInteger(collection.registered) && Number.isInteger(collection.dex_total)) {
-      progressItems.push(`<div class="card-progress-item"><dt>Pokédex</dt><dd>${collection.registered.toLocaleString()} <span>/ ${collection.dex_total.toLocaleString()}</span></dd></div>`)
-    }
-    if (Number.isInteger(collection.shinies_held)) {
-      progressItems.push(`<div class="card-progress-item"><dt>Shinies held</dt><dd>${collection.shinies_held.toLocaleString()}</dd></div>`)
-    }
-    if (Number.isInteger(collection.league_wins)) {
-      progressItems.push(`<div class="card-progress-item"><dt>League wins</dt><dd>${collection.league_wins.toLocaleString()}</dd></div>`)
-    }
-    const progress = progressItems.length
-      ? `<dl class="card-progress" aria-label="Recorded adventure progress">${progressItems.join('')}</dl>`
-      : ''
+    const gen2 = ['gold', 'silver', 'crystal'].includes(String(game.version || '').toLowerCase())
+    const dexTotal = Number.isInteger(collection.dex_total) ? collection.dex_total : (gen2 ? 251 : 151)
+    const dexValue = Number.isInteger(collection.registered)
+      ? `${collection.registered.toLocaleString()} <span>/ ${dexTotal.toLocaleString()}</span>`
+      : `<span class="card-progress-unavailable">Not recorded</span>`
+    const progressValue = value => Number.isInteger(value)
+      ? value.toLocaleString()
+      : `<span class="card-progress-unavailable">Not recorded</span>`
+    const progress = `<dl class="card-progress" aria-label="Recorded adventure progress">
+      <div class="card-progress-item"><dt>Pokédex</dt><dd>${dexValue}</dd></div>
+      <div class="card-progress-item"><dt>Shinies held</dt><dd>${progressValue(collection.shinies_held)}</dd></div>
+      <div class="card-progress-item"><dt>League wins</dt><dd>${progressValue(collection.league_wins)}</dd></div>
+    </dl>`
     const strip = game.archived && hoursText === '—' ? ''
       : `<dl class="card-strip" aria-live="off"><div class="card-played"><dt class="micro"><span title="Hours played">Hours<span class="vh"> played</span></span></dt><dd class="readout">${hoursText}</dd></div>${game.archived ? '' : Object.entries(RESOURCES).map(resourceCell).join('')}</dl>`
     // A running card's one message says that a stop is waiting for a trade.
