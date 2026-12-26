@@ -29,7 +29,7 @@ Create a new installation folder, then download the quick-start configuration:
 ```sh
 mkdir pokesim
 cd pokesim
-curl -fL --retry 3 -o compose.yaml https://github.com/afk-sapien/PokeSim/releases/latest/download/compose.quickstart.yaml
+curl -fL --retry 3 -o compose.yaml https://github.com/whiteknightmac/PokeSim/releases/latest/download/compose.quickstart.yaml
 docker compose up -d --wait
 ```
 
@@ -60,7 +60,7 @@ would open an empty Docker volume instead of your existing library.
 For a new bind-mount installation, download the original release configuration:
 
 ```sh
-curl -fL --retry 3 -o compose.yaml https://github.com/afk-sapien/PokeSim/releases/latest/download/compose.yaml
+curl -fL --retry 3 -o compose.yaml https://github.com/whiteknightmac/PokeSim/releases/latest/download/compose.yaml
 mkdir -p pokesim-app
 sudo chown 10001:10001 pokesim-app
 docker compose up -d --wait
@@ -115,7 +115,7 @@ To follow updates automatically, set `POKESIM_IMAGE=ghcr.io/afk-sapien/pokesim:l
 `:0.5` to stay on one release line. An automatic update skips the backup above, so keep
 regular backups and read the release notes for each version.
 
-Choose a real version from the [release page](https://github.com/afk-sapien/PokeSim/releases).
+Choose a real version from the [release page](https://github.com/whiteknightmac/PokeSim/releases).
 The configuration pins its image version. Pulling alone does not select a newer release.
 Review release notes and configuration changes before updating. Do not replace your
 `.env` with `env.example`, which would reset your data path and other settings.
