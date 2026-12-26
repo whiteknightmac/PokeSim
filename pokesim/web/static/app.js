@@ -323,6 +323,11 @@ async function refreshState() {
       set('#stream', 'alt', `Live Pokémon ${edition} game`)
     }
     const game = state.game
+    // Match the Live LCD treatment to the cartridge generation.
+    // Gen 1 uses the original muted DMG palette; Gen 2 keeps full colour.
+    const liveCard = $('.game-card')
+    liveCard?.classList.toggle('lcd-dmg', Number(game?.generation) === 1)
+    liveCard?.classList.toggle('lcd-gbc', Number(game?.generation) === 2)
     paused = state.paused
     if (state.manual_mode && !manualMode) {
       set('#manual-controls', 'open', true)
