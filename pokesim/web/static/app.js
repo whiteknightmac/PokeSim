@@ -323,13 +323,13 @@ async function refreshState() {
       set('#stream', 'alt', `Live Pokémon ${edition} game`)
     }
     const game = state.game
-    // Match the Live LCD treatment to the cartridge generation.
-    // Gen 1 uses the original muted DMG palette; Gen 2 keeps full colour.
+    // Match the Live hardware treatment to the cartridge edition.
+    // Pokémon Yellow is the Special Pikachu Edition Game Boy Color, not a DMG.
     const liveCard = $('.game-card')
-    liveCard?.classList.toggle('lcd-dmg', Number(game?.generation) === 1)
-    liveCard?.classList.toggle('lcd-gbc', Number(game?.generation) === 2)
-    // Pokémon Yellow gets the dedicated Special Pikachu Edition shell regardless of LCD generation.
-    liveCard?.classList.toggle('lcd-pikachu-edition', String(edition || '').toLowerCase() === 'yellow')
+    const isYellow = String(edition || '').toLowerCase() === 'yellow'
+    liveCard?.classList.toggle('lcd-dmg', Number(game?.generation) === 1 && !isYellow)
+    liveCard?.classList.toggle('lcd-gbc', Number(game?.generation) === 2 || isYellow)
+    liveCard?.classList.toggle('lcd-pikachu-edition', isYellow)
     liveCard?.classList.toggle('lcd-dmg-monochrome', (state.screen_palette || state.palette) === 'dmg-monochrome' || game?.settings?.palette === 'dmg-monochrome')
     paused = state.paused
     if (state.manual_mode && !manualMode) {
