@@ -35,7 +35,7 @@ pipx ensurepath
 Open a new terminal so it can find uv. Install the current public PokeSim release:
 
 ```sh
-uv tool install --python 3.12 --managed-python https://github.com/afk-sapien/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
+uv tool install --python 3.12 --managed-python https://github.com/whiteknightmac/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
 uv tool update-shell
 ```
 
@@ -44,7 +44,7 @@ Library. Install and run PokeSim as your normal user, without sudo or an
 administrator terminal. No system Python, Git, Docker, or ROM is needed during
 this package installation.
 
-PokeSim's package comes from this project's [GitHub releases](https://github.com/afk-sapien/PokeSim/releases).
+PokeSim's package comes from this project's [GitHub releases](https://github.com/whiteknightmac/PokeSim/releases).
 Do not use `pip install pokesim`: PyPI has an unrelated project with that name, and neither
 `pokecore` nor `pyboy-rs` is published there. Install only from the release files above.
 On Windows, the Python package installation creates the `pokesim-desktop.exe`
@@ -55,7 +55,7 @@ launcher. There is no separate PokeSim EXE download in this installation flow.
 With pipx and Python 3.12 already installed, you can install PokeSim directly:
 
 ```sh
-pipx install --python python3.12 https://github.com/afk-sapien/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
+pipx install --python python3.12 https://github.com/whiteknightmac/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
 pipx ensurepath
 ```
 
@@ -75,18 +75,18 @@ instructions above are the recommended desktop path.
 macOS and Linux:
 
 ```sh
-curl -fsSL https://github.com/afk-sapien/PokeSim/releases/latest/download/install.sh | sh
+curl -fsSL https://github.com/whiteknightmac/PokeSim/releases/latest/download/install.sh | sh
 ```
 
 Windows PowerShell:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/afk-sapien/PokeSim/releases/latest/download/install.ps1 | iex"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "irm https://github.com/whiteknightmac/PokeSim/releases/latest/download/install.ps1 | iex"
 ```
 
 To review a script first, download
-[the released install.sh](https://github.com/afk-sapien/PokeSim/releases/latest/download/install.sh)
-or [the released install.ps1](https://github.com/afk-sapien/PokeSim/releases/latest/download/install.ps1),
+[the released install.sh](https://github.com/whiteknightmac/PokeSim/releases/latest/download/install.sh)
+or [the released install.ps1](https://github.com/whiteknightmac/PokeSim/releases/latest/download/install.ps1),
 read it, then run `sh install.sh` or
 `powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1`.
 The PowerShell execution-policy option applies to that process only.
@@ -103,7 +103,7 @@ Choose **Save and quit** before updating, and keep a backup from **Settings and 
 For a uv or pipx installation,
 run `uv tool install --python 3.12 --managed-python --upgrade NEW_WHEEL_URL` or
 `pipx install --force NEW_WHEEL_URL`, using the wheel from the desired
-[release](https://github.com/afk-sapien/PokeSim/releases).
+[release](https://github.com/whiteknightmac/PokeSim/releases).
 A wheel URL pins a version. `pipx upgrade pokesim` or `uv tool upgrade pokesim` alone
 does not select a new GitHub release URL. If you used an optional installer
 script, rerun the script from the desired release to install its selected version.
@@ -231,7 +231,7 @@ Start with `pokesim-desktop` or `python -m pokesim desktop`.
 To try compiled pathfinding, install the optional extra from the checkout:
 
 ```sh
-pipx install 'pokesim[acceleration] @ git+https://github.com/afk-sapien/PokeSim.git'
+pipx install 'pokesim[acceleration] @ git+https://github.com/whiteknightmac/PokeSim.git'
 ```
 
 From a checkout, use `uv tool install --python 3.12 '.[acceleration]'`.
@@ -250,7 +250,7 @@ failing compiled backend falls back to Python. Set the environment variable
 `POKESIM_NAVIGATION_BACKEND=python` before launch to force the Python backend even
 when Numba is installed. Restart the application after changing this setting.
 
-The [Python install workflow](https://github.com/afk-sapien/PokeSim/actions/workflows/python-install.yml) builds and installs the wheel in a fresh environment on Windows x86-64, Intel macOS, Apple Silicon, and Linux x86-64 and ARM64. It checks the installed launcher and actual native worker processes using the demonstration ROM bundled with PyBoy RS. A successful run establishes validation for that platform. Other CPUs require compatible native dependencies and are not covered by this matrix.
+The [Python install workflow](https://github.com/whiteknightmac/PokeSim/actions/workflows/python-install.yml) builds and installs the wheel in a fresh environment on Windows x86-64, Intel macOS, Apple Silicon, and Linux x86-64 and ARM64. It checks the installed launcher and actual native worker processes using the demonstration ROM bundled with PyBoy RS. A successful run establishes validation for that platform. Other CPUs require compatible native dependencies and are not covered by this matrix.
 
 ### Unsupported platforms
 
