@@ -41,13 +41,21 @@
     radial-gradient(ellipse at 50% 100%, rgba(255,245,155,.32), transparent 55%),
     #f2d32f;
 }
+/* Keep the original game-specific cartridge label colours while the rest
+   of each card takes on its handheld shell finish. */
 .library .adventure-card .card-banner {
   min-height: 48px;
-  color: var(--handheld-ink);
-  background: color-mix(in srgb, var(--handheld-body) 78%, white);
-  border-bottom: 2px solid color-mix(in srgb, var(--handheld-edge) 75%, transparent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--game-accent, var(--handheld-body)) 32%, white);
+  border-bottom: 2px solid color-mix(in srgb, var(--game-accent, var(--handheld-edge)) 65%, transparent);
 }
-.library .adventure-card .card-banner .micro { color: var(--handheld-ink); }
+.library .adventure-card .card-banner .micro { color: #25291f; }
+.library .adventure-card.red { --game-accent:#c65b4d; }
+.library .adventure-card.blue { --game-accent:#6797c7; }
+.library .adventure-card.yellow { --game-accent:#d6b94d; }
+.library .adventure-card.gold { --game-accent:#c5a34a; }
+.library .adventure-card.silver { --game-accent:#aeb9bf; }
+.library .adventure-card.crystal { --game-accent:#65aeb5; }
 .library .adventure-card .state-pill {
   color: var(--handheld-ink);
   border-color: color-mix(in srgb, var(--handheld-edge) 65%, transparent);
