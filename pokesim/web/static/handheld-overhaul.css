@@ -1,0 +1,449 @@
+/* PokéSim handheld interface — shared handheld-RPG interface layer.
+   Visual-only overrides: existing routes, controls, IDs and application logic remain intact. */
+
+:root {
+  --handheld-ink: #18372b;
+  --handheld-forest: #285b3c;
+  --handheld-leaf: #4f8750;
+  --handheld-mint: #b8d18b;
+  --handheld-cream: #f6f0d2;
+  --handheld-gold: #e7c76b;
+  --handheld-red: #bd5148;
+  --handheld-shadow: rgba(18, 38, 27, .24);
+  --handheld-pixel-line: rgba(24, 55, 43, .09);
+}
+
+html {
+  background-color: var(--chassis);
+  background-image:
+    linear-gradient(90deg, transparent 0 31px, var(--handheld-pixel-line) 32px),
+    linear-gradient(transparent 0 31px, var(--handheld-pixel-line) 32px);
+  background-size: 32px 32px;
+}
+
+body {
+  min-height: 100vh;
+  background-color: transparent;
+  background-image:
+    radial-gradient(ellipse at 50% -18%, rgba(255,255,220,.34), transparent 58%),
+    repeating-linear-gradient(0deg, transparent 0 3px, rgba(22,48,32,.018) 4px);
+}
+
+::selection { background: var(--handheld-gold); color: var(--handheld-ink); }
+
+.rail {
+  position: relative;
+  border-bottom: 4px solid var(--rule);
+  box-shadow: 0 5px 0 var(--bevel-lo), 0 12px 28px rgba(10,30,18,.08);
+}
+
+.rail::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -7px;
+  height: 2px;
+  background: var(--bevel-hi);
+  pointer-events: none;
+}
+
+.rail-inner { max-width: 1440px; }
+
+.brandplate {
+  position: relative;
+  gap: 10px;
+  min-height: 54px;
+  padding: 7px 13px;
+  border-width: 3px;
+  box-shadow: 0 4px 0 var(--rule), inset 2px 2px 0 var(--bevel-hi);
+  transition: transform .12s ease, box-shadow .12s ease;
+}
+
+.brandplate:hover { transform: translateY(-2px); box-shadow: 0 6px 0 var(--rule), inset 2px 2px 0 var(--bevel-hi); }
+.brandplate:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rule); }
+.brandplate .mark { border-radius: 3px; transform: rotate(-4deg); }
+.brandplate .wordmark { font-size: clamp(19px, 2vw, 23px); font-weight: 900; }
+
+.rail nav:not(.breadcrumb) a {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 64px;
+  border-width: 2px 2px 4px;
+  border-radius: 5px !important;
+  box-shadow: 0 4px 0 var(--rule), inset 1px 1px 0 var(--bevel-hi);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .075em;
+  text-transform: uppercase;
+}
+
+.rail nav:not(.breadcrumb) a::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid transparent;
+  pointer-events: none;
+}
+
+.rail nav:not(.breadcrumb) a:hover::after,
+.rail nav:not(.breadcrumb) a:focus-visible::after { border-color: currentColor; opacity: .28; }
+
+.rail nav:not(.breadcrumb) a::before {
+  font-size: 25px;
+  line-height: 1;
+  text-shadow: 1px 1px 0 var(--bevel-lo);
+}
+
+.rail nav:not(.breadcrumb) a[aria-current] {
+  background: linear-gradient(180deg, #438353, #286440);
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 var(--ink), inset 1px 1px 0 rgba(255,255,255,.22);
+}
+
+.connection {
+  border-radius: 4px;
+  box-shadow: inset 1px 1px 0 var(--bevel-hi), 0 2px 0 var(--bevel-lo);
+}
+
+.library-main { max-width: 1280px; padding-top: clamp(24px, 4vw, 52px); }
+
+.gba-home-hero {
+  position: relative;
+  isolation: isolate;
+  min-height: 330px;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+  gap: clamp(22px, 4vw, 56px);
+  padding: clamp(24px, 5vw, 58px);
+  border: 4px solid var(--rule);
+  border-radius: 8px;
+  background:
+    radial-gradient(circle at 12% 100%, rgba(183,201,139,.42), transparent 36%),
+    linear-gradient(145deg, var(--panel) 0%, var(--panel-2) 100%);
+  box-shadow: 0 7px 0 var(--rule), 0 12px 28px var(--shadow), inset 2px 2px 0 var(--bevel-hi);
+}
+
+.gba-home-hero::before {
+  content: "POKÉSIM  •  TRAINER'S CLUB";
+  position: absolute;
+  left: 0;
+  top: 0;
+  padding: 7px 14px;
+  background: var(--bezel);
+  color: var(--bezel-ink);
+  font: 700 9px/1.2 var(--font-mono);
+  letter-spacing: .18em;
+}
+
+.gba-home-hero::after {
+  right: -82px;
+  top: -95px;
+  width: 310px;
+  height: 310px;
+  border-width: 30px;
+  opacity: .17;
+}
+
+.gba-home-copy { padding-top: 14px; gap: clamp(12px, 2vw, 20px); }
+.gba-kicker { color: var(--signal); font-weight: 900; }
+.gba-home-copy h1 {
+  max-width: 11ch;
+  font-size: clamp(34px, 5vw, 62px);
+  line-height: .98;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+  text-shadow: 2px 2px 0 var(--bevel-hi), 4px 4px 0 var(--bevel-lo);
+}
+.gba-home-copy > p:not(.gba-kicker) { max-width: 48ch; font-size: clamp(14px, 1.25vw, 17px); line-height: 1.65; }
+.gba-home-actions { align-items: center; gap: 16px; }
+.gba-home-actions .key { min-height: 48px; padding-inline: 20px; font-size: 13px; }
+.gba-home-actions .micro { padding: 7px 10px; border: 1px dashed var(--rule); background: var(--wash); }
+
+.gba-home-screen {
+  min-height: 230px;
+  padding: clamp(13px, 2vw, 22px);
+  border: 12px solid #344b3b;
+  border-radius: 18px 18px 36px 18px;
+  background: linear-gradient(145deg, #273a2d, #101c16);
+  box-shadow: inset 0 0 0 3px #0a110d, 0 8px 0 #1d3023, 0 13px 22px var(--shadow);
+}
+
+.gba-home-screen::before {
+  content: "DOT MATRIX WITH STEREO SOUND";
+  align-self: end;
+  color: #a8b79a;
+  font: 700 8px/1 var(--font-mono);
+  letter-spacing: .16em;
+}
+
+.gba-home-screen-inner {
+  position: relative;
+  overflow: hidden;
+  max-width: 340px;
+  width: 100%;
+  aspect-ratio: 1.5;
+  border: 4px solid #536f4b;
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgba(235,247,190,.12), transparent 45%),
+    repeating-linear-gradient(0deg, rgba(25,55,37,.05) 0 2px, transparent 2px 4px),
+    linear-gradient(145deg, #c3d99a, #83ae76 58%, #6c9c6b);
+  box-shadow: inset 0 0 0 3px rgba(255,255,255,.22), inset 0 -18px 30px rgba(24,62,38,.13);
+}
+
+.gba-home-screen-inner::before,
+.gba-home-screen-inner::after {
+  content: "";
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  background: rgba(35,78,48,.38);
+  box-shadow: 18px 0 rgba(35,78,48,.38), 36px 0 rgba(35,78,48,.38), 0 18px rgba(35,78,48,.38);
+}
+.gba-home-screen-inner::before { left: 12%; top: 15%; }
+.gba-home-screen-inner::after { right: 12%; bottom: 15%; }
+.gba-home-screen strong {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  padding: 9px 14px;
+  border: 2px solid rgba(26,57,43,.55);
+  background: rgba(246,240,210,.55);
+  font-size: clamp(22px, 3vw, 34px);
+  letter-spacing: .12em;
+  text-shadow: 2px 2px rgba(255,255,255,.35);
+}
+.gba-home-screen span { display: inline-block; margin-top: 8px; font-weight: 900; }
+
+.gba-menu-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-block: 24px clamp(30px, 4vw, 48px);
+}
+
+.gba-menu-tile {
+  position: relative;
+  min-height: 94px;
+  gap: 15px;
+  padding: 17px;
+  border: 2px solid var(--rule);
+  border-bottom-width: 5px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, var(--panel), var(--panel-2));
+  box-shadow: 0 4px 0 var(--rule), inset 1px 1px 0 var(--bevel-hi);
+  transition: transform .13s ease, box-shadow .13s ease, background .13s ease;
+}
+.gba-menu-tile::after {
+  content: "›";
+  margin-left: auto;
+  color: var(--signal);
+  font: 900 28px/1 var(--font-panel);
+}
+.gba-menu-tile:hover,
+.gba-menu-tile:focus-visible {
+  transform: translateY(-3px);
+  background: var(--well);
+  box-shadow: 0 7px 0 var(--rule), 0 10px 18px var(--shadow), inset 1px 1px 0 var(--bevel-hi);
+}
+.gba-menu-tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rule); }
+.gba-menu-icon {
+  flex-basis: 52px;
+  height: 52px;
+  border: 2px solid var(--rule);
+  border-radius: 4px;
+  background: linear-gradient(145deg, var(--well), var(--panel-2));
+  box-shadow: inset 1px 1px 0 var(--bevel-hi), 2px 2px 0 var(--bevel-lo);
+  font-size: 27px;
+}
+.gba-menu-tile strong { font-size: 13px; letter-spacing: .07em; }
+.gba-menu-tile small { font-size: 10px; letter-spacing: .035em; }
+
+.page-head {
+  align-items: end;
+  gap: 18px;
+  margin-bottom: 22px;
+  padding-bottom: 17px;
+  border-bottom: 3px solid var(--rule);
+}
+.page-title h1, .identity h1, .desk-head h1 {
+  font-size: clamp(25px, 3.5vw, 38px);
+  text-transform: uppercase;
+  letter-spacing: .025em;
+}
+.page-title .micro { color: var(--signal); font-weight: 900; }
+.page-title .lede { max-width: 60ch; line-height: 1.6; }
+
+.toolbar {
+  align-items: center;
+  gap: 14px;
+  margin-block: 14px;
+  padding: 10px 12px;
+  border: 2px solid var(--rule-faint);
+  background: var(--wash);
+}
+.filters a, .segmented button {
+  border-radius: 3px !important;
+  font-weight: 800;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.adventure-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  align-items: stretch;
+  gap: 24px;
+}
+.adventure-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 3px solid var(--rule) !important;
+  border-radius: 7px !important;
+  background: var(--panel);
+  box-shadow: 0 6px 0 var(--rule), 0 10px 22px var(--shadow) !important;
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+.adventure-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 10px 0 var(--rule), 0 16px 26px var(--shadow) !important;
+}
+.card-banner {
+  min-height: 48px;
+  padding: 10px 13px;
+  border-bottom: 3px solid var(--rule);
+  background: linear-gradient(90deg, var(--panel-2), var(--panel));
+}
+.card-banner > .micro { font-weight: 900; letter-spacing: .1em; }
+.card-screen {
+  min-height: 170px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, transparent 1px 3px),
+    var(--bezel);
+  border-bottom: 3px solid var(--rule);
+}
+.card-screen img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 170px;
+  max-height: 245px;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.card-screen--off {
+  min-height: 170px;
+  background:
+    radial-gradient(circle at center, rgba(167,203,126,.16), transparent 58%),
+    var(--bezel);
+}
+.card-screen--off .micro { padding: 10px 14px; border: 1px solid rgba(200,223,145,.35); color: var(--bezel-ink); letter-spacing: .13em; }
+.card-body { flex: 1; padding: 16px 17px; gap: 12px; }
+.card-body h2 { margin: 0; font-size: 18px; letter-spacing: .025em; }
+.card-name { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.card-strip {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 2px dashed var(--rule-faint);
+}
+.card-strip .readout { font-size: 17px; font-weight: 900; }
+.card-actions {
+  margin-top: auto;
+  padding: 12px 15px 15px;
+  border-top: 2px solid var(--rule-faint);
+  background: var(--panel-2);
+}
+.card-actions .key {
+  min-height: 42px;
+  border-radius: 3px !important;
+}
+.card-actions .card-open { gap: 8px; }
+.state-pill { border-radius: 3px; font-weight: 900; }
+.lamp { box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--rule-faint); }
+
+.empty-state {
+  border: 3px dashed var(--rule) !important;
+  border-radius: 6px !important;
+  background:
+    linear-gradient(135deg, transparent 48%, var(--wash) 49% 51%, transparent 52%),
+    var(--panel);
+}
+.empty-state h2 { max-width: 18ch; font-size: clamp(25px, 4vw, 38px); line-height: 1.05; }
+
+.panel, .settings-panel, .bank, .filters, .ov-panel, .trade-overview, .trade-content,
+.dex-card, .pc-box, .journal-entry, .game-card, .party-section, .plan {
+  border-radius: 5px !important;
+  box-shadow: 0 4px 0 var(--rule), 0 8px 18px var(--shadow), inset 1px 1px 0 var(--bevel-hi) !important;
+}
+.panel-head, .column-head, .ov-sec-head {
+  border-bottom: 2px solid var(--rule-faint);
+  letter-spacing: .08em;
+}
+.key, button.key, .rail-key, .filters a, .segmented button, .theme button {
+  min-height: 40px;
+  border-radius: 4px !important;
+  border-width: 2px 2px 4px;
+  font-weight: 800;
+}
+.key--primary {
+  background: linear-gradient(180deg, #438653, #286440);
+  border-color: #1b432c;
+  box-shadow: 0 4px 0 #1b432c, inset 1px 1px 0 rgba(255,255,255,.25);
+}
+.key--primary:hover { background: linear-gradient(180deg, #52975f, #34754a); }
+.key--danger { border-color: #7b2e2b; box-shadow: 0 4px 0 #7b2e2b; }
+input, select, textarea, .well-input {
+  border-radius: 3px !important;
+  min-height: 40px;
+}
+dialog {
+  border-radius: 7px !important;
+  box-shadow: 0 8px 0 var(--rule), 0 18px 45px rgba(0,0,0,.28) !important;
+}
+.notice, .card-error, .card-note, .trade-notice {
+  border-radius: 3px;
+}
+.identity {
+  border-radius: 6px;
+  box-shadow: 0 4px 0 var(--rule), 0 8px 18px var(--shadow);
+}
+.bezel {
+  border-radius: 7px;
+  box-shadow: 0 0 0 3px var(--rule), 0 7px 0 var(--rule), 0 12px 24px var(--shadow);
+}
+.screen-well { image-rendering: pixelated; }
+footer.plate-foot { margin-top: clamp(40px, 7vw, 80px); border-top-width: 4px; }
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+}
+
+@media (max-width: 860px) {
+  .gba-home-hero { grid-template-columns: 1fr; }
+  .gba-home-screen { min-height: 210px; }
+  .gba-home-screen-inner { max-width: 390px; }
+  .adventure-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+}
+@media (max-width: 640px) {
+  .library-main { padding-top: 22px; }
+  .gba-home-hero { padding: 34px 19px 20px; gap: 22px; }
+  .gba-home-copy h1 { max-width: 12ch; font-size: clamp(34px, 11vw, 48px); }
+  .gba-home-screen { min-height: 170px; border-width: 9px; border-radius: 12px 12px 25px 12px; }
+  .gba-menu-grid { grid-template-columns: 1fr; gap: 10px; margin-block: 17px 28px; }
+  .gba-menu-tile { min-height: 76px; padding: 12px; }
+  .page-head { align-items: stretch; }
+  .page-head > .key { width: 100%; }
+  .toolbar { align-items: stretch; flex-direction: column; }
+  .adventure-grid { grid-template-columns: 1fr; }
+  .card-screen, .card-screen--off { min-height: 150px; }
+  .card-screen img { min-height: 150px; }
+  .identity { padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+}
+@media (forced-colors: active) {
+  .gba-home-hero, .gba-menu-tile, .adventure-card, .panel, .key { border: 2px solid ButtonText !important; box-shadow: none !important; }
+}
