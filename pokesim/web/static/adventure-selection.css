@@ -149,3 +149,16 @@
   .library .card-progress-item + .card-progress-item { padding-left: 6px; }
   .library .card-progress-item dt { font-size: 10px; }
 }
+
+/* Clear styling for unavailable adventure progress values. */
+.library .card-progress-unavailable {
+  color: var(--ink-3);
+  font-size: .72em;
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+
+.library .card-progress-item dd .card-progress-unavailable {
+  display: inline-block;
+  padding-top: 2px;
+}
