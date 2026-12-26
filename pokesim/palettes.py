@@ -13,6 +13,8 @@ def rgb(value):
 
 
 PALETTES = {'original': (0xffffff, 0x999999, 0x555555, 0x000000)}
+# The browser applies the physical DMG LCD treatment; retain the emulator's source tones.
+PALETTES['dmg-monochrome'] = PALETTES['original']
 PALETTES['brown'] = tuple(map(rgb, (32767, 12991, 208, 0)))
 PALETTES['red'] = tuple(map(rgb, (32767, 16927, 7410, 0)))
 PALETTES['dark-brown'] = tuple(map(rgb, (25503, 17017, 5552, 1227)))
