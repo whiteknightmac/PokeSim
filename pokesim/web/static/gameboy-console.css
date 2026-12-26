@@ -924,3 +924,24 @@ body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image img {
     width: min(round(down, 100cqi, 160px), round(down, 100cqb * 10 / 9, 160px));
   }
 }
+
+/* In fullscreen the well's own glass overlay is suppressed so it cannot
+   tint the surround. Reapply the DMG pixel-cell treatment to the image
+   wrapper, just as the GBC reflective TFT treatment is, keeping the shader
+   attached to the actual game picture. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
