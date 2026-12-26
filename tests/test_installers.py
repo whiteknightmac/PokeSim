@@ -181,7 +181,7 @@ def test_public_quickstart_uses_completed_release_assets():
     for name in ('README.md', 'docs/desktop.md', 'docs/self-hosting.md'):
         text = (ROOT / name).read_text(encoding='utf-8')
         assert 'https://raw.githubusercontent.com/afk-sapien/PokeSim/main/' not in text
-        assert 'https://github.com/afk-sapien/PokeSim/releases/latest/download/' in text
+        assert 'https://github.com/whiteknightmac/PokeSim/releases/latest/download/' in text
 
 
 @pytest.mark.parametrize('system, machine', [('Linux', 'armv7l'), ('Linux', 'riscv64'), ('Darwin', 'ppc64'), ('FreeBSD', 'amd64')])

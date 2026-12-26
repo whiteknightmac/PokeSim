@@ -30,6 +30,7 @@ and `summarize-soak`.
 | Tool | Purpose |
 | --- | --- |
 | `load_gate.sh` | Share the machine's test and play slots between local agents and the nightly watch |
+| `test_workers.sh` | Run a whole suite with the pytest workers that fit in the free memory |
 | `nightly_tests.sh` | Run the whole suite on a fresh `origin/main` with the private replays and slow tests on |
 | `nightly_soak.py` | Play the deep postgame fixtures for 90 minutes and fail the night on any invariant class |
 | `stage_ladder.py` | Keep a save for each stage of the game and gate a change on replaying them all |
@@ -58,6 +59,7 @@ and `summarize-soak`.
 | Tool | Purpose |
 | --- | --- |
 | `deploy_host.sh` | Deploy the image a passing image trial ran, or build one for a rollback, to the managed app on a Docker host |
+| `host_backups.py` | Keep the 2 newest backups on the Docker host and checked copies of the older ones on this machine |
 | `push_static.sh` | Put a pushed commit's pages and assets on the managed app in seconds, with no restart, or undo that |
 | `web_only.py` | Say whether two commits differ only in pages, for `push_static.sh` and for CI |
 | `image_trial.py` | Gate a deploy on 10 minutes of its image, 30 for a public release, as a container on a copy of a cold backup |

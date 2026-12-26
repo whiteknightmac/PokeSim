@@ -401,6 +401,24 @@ def test_a_hunt_scan_works_out_the_pc_once_for_every_species_it_asks(monkeypatch
     assert answers == alone and len(built) == 4
 
 
+def test_a_hunt_scan_adds_each_copy_to_the_rating_it_holds(monkeypatch):
+    from pokesim.gen2 import release
+    monkeypatch.setattr('pokecore.gen2.breeding.breeding_stock', lambda data, species: set())
+    names = {16: 'Pidgey', 19: 'Rattata', 79: 'Slowpoke'}
+    policy = SimpleNamespace(data=SimpleNamespace(species={dex: {'name': name} for dex, name in names.items()},
+                                                  game='crystal'),
+                             demand={16: 1, 79: 1}, collection={}, trade_preferences=lambda: {})
+    stored = snapshot([mon(79, position=19), mon(16, position=0), mon(19, position=1), mon(19, position=2)])
+    view = SimpleNamespace(**vars(stored), owned=frozenset(names), hall_of_fame_count=1)
+    asked = []
+    policy.pc_rated = lambda snapshot, extra=(): asked.append(extra) or release.release_rated(policy, snapshot, extra=extra)
+    keeps = release.hunt_keeps(policy, view)
+    answers = [keeps(species) for species in names]
+    # Asking for each copy's rating built the whole rating key again.
+    assert asked and not any(asked)
+    assert answers == [release.catch_worth(policy, view, species, dvs=(0,) * 5).keep for species in names]
+
+
 def test_a_peer_hunt_opens_only_while_its_battle_keeps_the_worst_copy_it_may_meet(monkeypatch):
     # With six in the party and one free box slot, the visit reserve needs no PC visit, so a room test
     # opened the hunt. The battle's catch rule keeps only an upgrade in the last slot (pcvalue.reserve_allows),
@@ -588,6 +606,33 @@ def test_a_refused_hunt_starts_once_for_each_pc_change_that_lets_its_catch_pass(
     passes = [decision for decision, case in enumerate(order)
               if views[case][1] and (decision == 0 or not views[order[decision - 1]][1])]
     assert (starts, drops) == (len(passes), len(passes))
+
+
+def test_a_pc_change_that_leaves_a_hunt_refused_keeps_its_stand_down(monkeypatch):
+    # A decision that picks another goal keeps the refused hunt's stand-down and not its dropped target. In
+    # a Gold soak each level the trainee gained changed the PC, which lifted the stand-down. The old target
+    # was refused again in the same decision, so one hunt stood down nine times in an hour.
+    from pokesim.gen2 import collection
+    from pokesim.gen2.standdown import hunt_key, monitor, standing_down
+    monkeypatch.setattr('pokecore.gen2.breeding.breeding_stock', lambda data, species: set())
+    policy = prerequisite_hunt('rare spares')[0]
+    target = {'species': 16, 'time': 'any', 'map': 1, 'method': 'grass', 'chance': 30, 'started': 0}
+    first = policy.clock
+    for decision, case in enumerate(['rare spares', 'last slot'] * 4):
+        policy.clock = first + 1000 * decision
+        policy.collection['target'] = dict(target)
+        view = prerequisite_hunt(case)[1]
+        assert collection.pokedex_hunt(policy, view, None, 'day') is None
+        assert monitor(policy).since(hunt_key(16)) == first
+    # A changed PC is asked about once, however many decisions look at it.
+    asked, refused = [], collection.hunt_refused
+    monkeypatch.setattr(collection, 'hunt_refused', lambda *args: asked.append(args) or refused(*args))
+    for _ in range(3):
+        collection.lift_refusals(policy, prerequisite_hunt('rare spares')[1])
+    assert len(asked) == 1
+    # A PC that lets the catch pass still ends the wait.
+    collection.lift_refusals(policy, prerequisite_hunt('roomy')[1])
+    assert not standing_down(policy, hunt_key(16))
 
 
 def test_the_probe_copy_is_the_commonest_of_the_rarest_share_and_never_shiny():
@@ -788,9 +833,12 @@ def test_a_wild_battle_rates_the_pc_with_its_catch_once_and_notes_it_every_step(
     ratings, rate = [], release.release_rated
 
     def counted(policy, snapshot, **extra):
-        ratings.append(bool(extra))
+        ratings.append(bool(extra.get('extra') or extra.get('marks')))
         return rate(policy, snapshot, **extra)
     monkeypatch.setattr(release, 'release_rated', counted)
+    scored, score = [], pcvalue._rate
+    monkeypatch.setattr(pcvalue, '_rate', lambda entries, *args: scored.append(
+        [entry.dex for entry in entries]) or score(entries, *args))
     added, adding = [], pcvalue.Rating.adding
     monkeypatch.setattr(pcvalue.Rating, 'adding', lambda rating, extra: added.append(extra) or adding(rating, extra))
     noted = []
@@ -817,6 +865,12 @@ def test_a_wild_battle_rates_the_pc_with_its_catch_once_and_notes_it_every_step(
     release.keeps_another(policy, view, 16, dvs=even(2))
     release.keeps_another(policy, snapshot([mon(16, dvs=even(9))]), 16, dvs=even(2))
     assert ratings == [False, False] and len(added) == 3 and len(noted) == 5
+    # A box that gained one Pokémon rates that species again and keeps the rows of the rest.
+    stored = [*view.stored, mon(19, position=1)]
+    policy.pc_rated(snapshot(stored))
+    scored.clear()
+    assert [row.entry.dex for row in policy.pc_rated(snapshot([*stored, mon(21, position=2)]))] == [16, 19, 21]
+    assert scored == [[21]]
 
 
 def test_a_better_dv_hunt_keeps_only_a_copy_the_pc_keeps(monkeypatch):

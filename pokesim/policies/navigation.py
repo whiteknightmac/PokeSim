@@ -288,6 +288,8 @@ class Navigator:
         self._graph_signature = None
         self._story_squares = None
         self._map_signatures = {}
+        # The map the player was on when the maps were last compared.
+        self._live_seen = None
         self._edges_seen = None
         # Counts changes to the searched graph, so a search that found nothing is not repeated
         # until the graph it ran on changes.
@@ -655,6 +657,10 @@ class Navigator:
         warps = {}
         for warp in world['warps']:
             warps.setdefault(tuple(warp[:2]), warp)
+        return warps, self._standing(m, world), frozenset(world['passable'])
+
+    def _standing(self, m, world):
+        """The squares of map ``m`` that an object stands on. People who walk about are no wall."""
         positions = self.live_positions if self.live_map == m else []
         # Every shown object stands on its tile, item balls, Oak and Blue too. A hidden or collected one is cleared.
         # One whose own place is a door is no wall there. The S.S. Anne rival, back on the captain's after he won,
@@ -662,8 +668,8 @@ class Navigator:
         stood = [((o[0], o[1]), positions[i] if i < len(positions) else (o[0], o[1]))
                  for i, o in enumerate(world['objects'])
                  if o[3] == 'STAY' and (m, o[0], o[1]) not in self.cleared_objects]
-        objects = {here for home, here in stood if here != home or home not in warps}
-        return warps, objects, frozenset(world['passable'])
+        doors = {tuple(warp[:2]) for warp in world['warps']}
+        return frozenset(here for home, here in stood if here != home or home not in doors)
 
     def _search_neighbors(self, frame):
         # Custom graph providers retain their existing expansion semantics.
@@ -681,6 +687,7 @@ class Navigator:
         # one map, so only the maps whose squares can step into that map (connected_maps) are dropped.
         story = frozenset((*((s, 'cleared') for s in self.cleared_objects), *self.tile_overrides.items(),
                            *((s, 'block') for s in self.story_blocks), *((s, 'closed') for s in self.closed_passages)))
+        touched = set()
         if signature != self._graph_signature:
             self._graph_generation += 1
             self._graph_signature = signature
@@ -710,14 +717,15 @@ class Navigator:
         for (pos, dr), until in self.blocked.items():
             if until > frame:
                 blocked.setdefault(pos[0], []).append((pos, dr))
-        # Blocks expire with the frame and live objects move, so their maps are always compared.
-        changed.update(blocked)
-        changed.update(m for m, key in self._map_signatures.items() if key[1] or key[2])
-        if self.live_map is not None:
-            changed.add(self.live_map)
+        # Blocks expire with the frame and live objects move, so their maps are always compared. So are the map
+        # the player left, where the objects count as back in place, and those with a cleared object.
+        changed.update(blocked, touched)
+        changed.update(m for m, key in self._map_signatures.items() if key[1])
+        changed.update({self.live_map, self._live_seen} - {None})
+        self._live_seen = self.live_map
         for m in changed:
             key = (edges.map_versions.get(m), tuple(blocked.get(m, ())),
-                   tuple(self.live_positions) if self.live_map == m else ())
+                   self._standing(m, WORLD[m]) if m in WORLD else frozenset())
             if key != self._map_signatures.get(m):
                 self._graph_generation += 1
                 self._map_signatures[m] = key

@@ -5,6 +5,7 @@ from unittest.mock import Mock
 from pokesim import config
 from pokesim.emulator import Emulator
 from pokesim.play_clock import PlayClock
+from pokesim.runtime.emulator import EmulatorBase
 
 
 def emulator():
@@ -112,6 +113,7 @@ def test_emulator_pacing_uses_authentic_game_boy_refresh_rate(monkeypatch):
     monkeypatch.setattr("pokesim.runtime.emulator.time.perf_counter", lambda: next(ticks))
     slept = []
     monkeypatch.setattr("pokesim.runtime.emulator.time.sleep", slept.append)
-    emu._pace(1)
-    assert slept == [1 / config.EMULATOR_FPS]
+    EmulatorBase._pace(emu, 1)
+    assert len(slept) == 1
+    assert abs(slept[0] - 1 / config.EMULATOR_FPS) < 1e-12
     assert config.EMULATOR_FPS == 59.73

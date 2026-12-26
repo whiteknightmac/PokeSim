@@ -7,8 +7,11 @@ PokeSim's egg view (an egg shown with no species) is opt-in here through ``to_di
 from __future__ import annotations
 
 import re
+from codecs import charmap_decode
 from dataclasses import dataclass, field
+from functools import lru_cache
 from math import isqrt
+from operator import itemgetter
 
 from ..dvs import shiny_bytes
 from ..formulas import experience_at, experience_progress  # noqa: F401  (re-exported)
@@ -57,10 +60,64 @@ class Memory:
         return tile_rows(self.read('wTilemap', 360), self.data)
 
 
+_BOXES = tuple(f'sBox{box}' for box in range(1, 15))
+# Every field a decode reads, with its size in bytes.
+_FIELDS = {
+    'wPartyCount': 1, 'wPartySpecies': 6, 'wPartyMons': 288, 'wPartyMonNicknames': 66,
+    'wCurBox': 1, **dict.fromkeys(('sBox', *_BOXES), 1102),
+    'wNumItems': 41, 'wNumBalls': 25, 'wNumKeyItems': 27, 'wTMsHMs': 57, 'wMoney': 3, 'wCoins': 2,
+    'wMapGroup': 1, 'wMapNumber': 1, 'wMapWidth': 1, 'wMapMusic': 1, 'wXCoord': 1, 'wYCoord': 1,
+    'wEventFlags': 256, 'wObjectStructs': 13 * 40, 'wMapObjects': 17 * 16, 'wPlayerName': 11, 'wRivalName': 11,
+    'wPokedexSeen': 32, 'wPokedexCaught': 32, 'wJohtoBadges': 1, 'wKantoBadges': 1, 'wHallOfFameCount': 1,
+    'wDayCareMan': 1, 'wDayCareLady': 1, 'wBreedMon1': 32, 'wBreedMon1Nickname': 11,
+    'wBreedMon2': 32, 'wBreedMon2Nickname': 11, 'wRoamMon1': 7, 'wRoamMon2': 7, 'wRoamMon3': 7,
+    'wBattleMode': 1, 'wBattleType': 1, 'wTrainerClass': 1, 'wEnemyMonSpecies': 1, 'wEnemyMonLevel': 1,
+    'wEnemyMonHP': 2, 'wEnemyMonMaxHP': 2, 'wEnemyMonDVs': 2, 'wEnemySubStatus5': 1, 'wEnemyBackupDVs': 2,
+    'wTempWildMonSpecies': 1, 'wTilemap': 360, 'wGameTimeHours': 2, 'wGameTimeMinutes': 1, 'wGameTimeSeconds': 1,
+    'wStepCount': 1, 'wHappinessStepCount': 1, 'wStatusFlags': 1, 'wStatusFlags2': 1, 'wBikeFlags': 1,
+    'wScriptRunning': 1, 'wFarfetchdPosition': 1,
+}
+
+
+@lru_cache(maxsize=4)
+def _layout(data):
+    """The bank blocks that hold the fields, each with its fields' names and what cuts them from its bytes.
+
+    A symbol table may lack a field. One that crosses its block is a block of its own.
+    """
+    blocks = {}
+    for name, size in _FIELDS.items():
+        if name in data.symbols:
+            bank, address = data.symbols[name]
+            length = 0x1000 if address >= 0xC000 else 0x2000
+            start = address & -length
+            if address + size > start + length:
+                start, length = address, size
+            blocks.setdefault((bank, start, length), {})[name] = slice(address - start, address - start + size)
+    # The empty slice at the end keeps the cut of a lone field a row of one.
+    return tuple((block, tuple(places), itemgetter(*places.values(), slice(0))) for block, places in blocks.items())
+
+
+def _fields(memory, data):
+    """The bytes of every field by name, cut from one copy of each bank block."""
+    mem = Memory(memory, data)
+    fields = {}
+    for block, names, cut in _layout(data):
+        raw = mem.window(*block) if mem.window is not None else None
+        fields.update(zip(names, cut(raw) if raw is not None else [mem.read(name, _FIELDS[name]) for name in names]))
+    return fields
+
+
+@lru_cache(maxsize=4)
+def _glyphs(data):
+    """The character of each of the 256 tiles, a space for one that is not one character."""
+    return ''.join(value if len(value := data.charmap.get(tile, ' ')) == 1 else ' ' for tile in range(256))
+
+
 def tile_rows(raw, data):
     """The 20x18 tilemap as text rows, with tiles that are not one character shown as spaces."""
-    return tuple(''.join(value if len(value := data.charmap.get(tile, ' ')) == 1 else ' '
-                         for tile in raw[row:row + 20]) for row in range(0, 360, 20))
+    text = charmap_decode(raw, 'strict', _glyphs(data))[0]
+    return tuple(text[row:row + 20] for row in range(0, 360, 20))
 
 
 def individual(raw):
@@ -343,7 +400,7 @@ class Snapshot:
                 'hall_of_fame_count': self.hall_of_fame_count,
                 'daycare': {'parents': [mon.to_dict(egg_view) if mon else None for mon in self.daycare],
                             'egg_ready': self.egg_ready, 'compatible': self.breeding_compatible},
-                'roamers': list(self.roamers),
+                'roamers': [dict(row) for row in self.roamers],
                 'storage': {'active_box': self.active_box + 1, 'count': len(self.stored), 'capacity': 20,
                             'box_counts': self.box_counts, 'can_catch': self.can_catch,
                             'pokemon': [mon.to_dict(egg_view) for mon in self.stored]}}
@@ -371,6 +428,47 @@ def _box(raw, box, data):
     return count, tuple(stored)
 
 
+def _storage(raws, data, region):
+    """Every box's count, and all stored Pokémon in one row. An unchanged box keeps its Pokémon."""
+    boxes = [region(f'box{box}', raw, data, lambda: _box(raw, box, data)) for box, raw in enumerate(raws)]
+    counts = tuple(count for count, _ in boxes)
+    return region('box counts', counts, data, lambda: counts), tuple(mon for _, mons in boxes for mon in mons)
+
+
+def _bag(raws, data):
+    """The (name, entries) rows of the four pockets, and all their entries in one row."""
+    items, balls, key, machines = raws
+    pockets = [(name, tuple((raw[i], raw[i + 1]) for i in range(1, 1 + 2 * min(raw[0], capacity), 2) if raw[i] != 0xFF))
+               for name, raw, capacity in (('items', items, 20), ('balls', balls, 12))]
+    pockets += [('key', tuple((item, 1) for item in key[1:1 + min(key[0], 26)] if item != 0xFF)),
+                ('machines', _machines(machines, data))]
+    return tuple(pockets), tuple(row for _, rows in pockets for row in rows)
+
+
+def _objects(mid, shown, placed, event_flags, data):
+    """The (index, x, y) of each object on screen, then of each boulder off screen that is still there.
+
+    ``shown`` and ``placed`` hold one string per byte read of an object, with a place for each object.
+    """
+    offset = data.game != 'crystal'
+    objects = [(index - offset, x - 4, y - 4) for sprite, index, flags, x, y in zip(*shown) if sprite and not flags & 1]
+    for index, obj in enumerate(data.maps.get(mid, {}).get('objects', []), 1):
+        if obj['sprite'] != 'SPRITE_BOULDER':
+            continue
+        event = data.events.get(obj['event'])
+        if event is not None and event_flags[event // 8] & (1 << (event % 8)):
+            continue
+        sprite, y, x = (column[index + offset] for column in placed)
+        if sprite and index not in {item[0] for item in objects}:
+            objects.append((index, x - 4, y - 4))
+    return tuple(objects)
+
+
+def _roamers(raws):
+    return tuple({'species': raw[0], 'level': raw[1], 'map': raw[2] * 256 + raw[3], 'hp': raw[4]}
+                 for raw in raws if raw[0] in (243, 244, 245))
+
+
 def _machines(raw, data):
     items = [data.items.get(f'TM{i:02d}') for i in range(1, 51)] + [data.items.get(f'HM{i:02d}') for i in range(1, 8)]
     return tuple((item, qty) for item, qty in zip(items, raw) if item and qty)
@@ -391,19 +489,16 @@ def _screen(raw, battle, data):
     return mask_hud(rows) if battle else rows
 
 
-def _enemy_shiny(mem, battle):
+def _enemy_shiny(fields, battle):
     """Whether a wild opponent is shiny, or None when the symbol table cannot tell."""
     if battle != 1:
         return False
-    symbols = mem.data.symbols
     # A wild Ditto that Transformed shows its target's DVs. Its own are kept in the backup.
     # A custom symbol table without the Transform symbols falls back to the shown DVs.
-    if ('wEnemySubStatus5' in symbols and 'wEnemyBackupDVs' in symbols
-            and mem.byte('wEnemySubStatus5') & 8):
-        return shiny_bytes(mem.read('wEnemyBackupDVs', 2))
-    if 'wEnemyMonDVs' not in symbols:
-        return None
-    return shiny_bytes(mem.read('wEnemyMonDVs', 2))
+    if 'wEnemyBackupDVs' in fields and fields.get('wEnemySubStatus5', b'\0')[0] & 8:
+        return shiny_bytes(fields['wEnemyBackupDVs'])
+    shown = fields.get('wEnemyMonDVs')
+    return None if shown is None else shiny_bytes(shown)
 
 
 def read_snapshot(memory, data, frame=0, *, cache=True):
@@ -420,73 +515,52 @@ def read_snapshot(memory, data, frame=0, *, cache=True):
 
 
 def _decode_snapshot(memory, data, frame, cache):
-    mem = Memory(memory, data)
+    raw = _fields(memory, data)
     region = _region if cache else (lambda name, key, data, build: build())
-    count = mem.byte('wPartyCount')
-    party_raw = (bytes([count]) + mem.read('wPartySpecies', 6) + mem.read('wPartyMons', 288)
-                 + mem.read('wPartyMonNicknames', 66))
+    number = int.from_bytes
+    count = raw['wPartyCount'][0]
+    party_raw = raw['wPartyCount'] + raw['wPartySpecies'] + raw['wPartyMons'] + raw['wPartyMonNicknames']
     party = region('party', party_raw, data, lambda: _party(party_raw, data))
-    active_box = mem.byte('wCurBox') & 0x7F
+    active_box = raw['wCurBox'][0] & 0x7F
     valid = count <= 6 and active_box < 14 and len(party) == count
     active_box = min(active_box, 13)
-    stored, box_counts = [], []
-    for box in range(14):
-        raw = mem.read('sBox' if box == active_box else f'sBox{box + 1}', 1102)
-        count_box, mons = region(f'box{box}', raw, data, lambda: _box(raw, box, data))
-        box_counts.append(count_box)
-        stored.extend(mons)
-    pockets = {}
-    for pocket, symbol, capacity in [('items', 'wNumItems', 20), ('balls', 'wNumBalls', 12)]:
-        size = min(mem.byte(symbol), capacity)
-        raw = mem.read(symbol, size * 2, 1)
-        pockets[pocket] = tuple((raw[i], raw[i + 1]) for i in range(0, len(raw), 2) if raw[i] != 0xFF)
-    pockets['key'] = tuple((item, 1) for item in mem.read('wNumKeyItems', min(mem.byte('wNumKeyItems'), 26), 1) if item != 0xFF)
-    machines_raw = mem.read('wTMsHMs', 57)
-    pockets['machines'] = region('machines', machines_raw, data, lambda: _machines(machines_raw, data))
-    objects = []
-    for slot in range(1, 13):
-        raw = mem.read('wObjectStructs', 40, slot * 40)
-        if raw[0] and not raw[4] & 1:
-            objects.append((raw[1] - (data.game != 'crystal'), raw[16] - 4, raw[17] - 4))
-    mid = mem.byte('wMapGroup') * 256 + mem.byte('wMapNumber')
-    for index, obj in enumerate(data.maps.get(mid, {}).get('objects', []), 1):
-        if obj['sprite'] != 'SPRITE_BOULDER':
-            continue
-        event = data.events.get(obj['event'])
-        if event is not None and mem.byte('wEventFlags', event // 8) & (1 << (event % 8)):
-            continue
-        raw = mem.read('wMapObjects', 4, (index + (data.game != 'crystal')) * 16)
-        if raw[1] and index not in {item[0] for item in objects}:
-            objects.append((index, raw[3] - 4, raw[2] - 4))
-    dex_raw = mem.read('wPokedexSeen', 32) + mem.read('wPokedexCaught', 32)
+    boxes_raw = tuple([raw['sBox' if box == active_box else name] for box, name in enumerate(_BOXES)])
+    box_counts, stored = region('storage', boxes_raw, data, lambda: _storage(boxes_raw, data, region))
+    bag_raw = raw['wNumItems'], raw['wNumBalls'], raw['wNumKeyItems'], raw['wTMsHMs']
+    bag, items = region('bag', bag_raw, data, lambda: _bag(bag_raw, data))
+    mid = raw['wMapGroup'][0] * 256 + raw['wMapNumber'][0]
+    event_flags = region('events', raw['wEventFlags'], data, lambda: raw['wEventFlags'])
+    # Only the bytes the rows come from. An object's other bytes move with every step in place.
+    structs, placed = raw['wObjectStructs'], raw['wMapObjects']
+    objects_raw = (mid, (structs[40::40], structs[41::40], structs[44::40], structs[56::40], structs[57::40]),
+                   (placed[1::16], placed[2::16], placed[3::16]), event_flags)
+    objects = region('objects', objects_raw, data, lambda: _objects(*objects_raw, data))
+    names_raw = raw['wPlayerName'], raw['wRivalName']
+    player_name, rival_name = region('names', names_raw, data, lambda: tuple(map(data.text, names_raw)))
+    dex_raw = raw['wPokedexSeen'] + raw['wPokedexCaught']
     seen, owned = region('dex', dex_raw, data, lambda: _dex(dex_raw))
-    daycare_raw = (mem.read('wDayCareMan', 1) + mem.read('wDayCareLady', 1)
-                   + b''.join(mem.read(f'wBreedMon{i}', 32) + mem.read(f'wBreedMon{i}Nickname', 11) for i in (1, 2)))
+    daycare_raw = (raw['wDayCareMan'] + raw['wDayCareLady'] + raw['wBreedMon1'] + raw['wBreedMon1Nickname']
+                   + raw['wBreedMon2'] + raw['wBreedMon2Nickname'])
     daycare = region('daycare', daycare_raw, data, lambda: _daycare(daycare_raw, data))
-    roamers = []
-    for index in (1, 2, 3):
-        raw = mem.read(f'wRoamMon{index}', 7)
-        if raw[0] in (243, 244, 245):
-            roamers.append({'species': raw[0], 'level': raw[1], 'map': raw[2] * 256 + raw[3], 'hp': raw[4]})
-    battle = mem.byte('wBattleMode')
-    tilemap = mem.read('wTilemap', 360)
+    roamers_raw = raw['wRoamMon1'], raw['wRoamMon2'], raw['wRoamMon3']
+    roamers = region('roamers', roamers_raw, data, lambda: _roamers(roamers_raw))
+    battle, tilemap = raw['wBattleMode'][0], raw['wTilemap']
     screen_tiles = region('screen', (battle, tilemap), data, lambda: _screen(tilemap, battle, data))
-    return Snapshot(frame, mem.byte('wMapGroup') * 256 + mem.byte('wMapNumber'), mem.byte('wXCoord'), mem.byte('wYCoord'),
-                    mem.text('wPlayerName'), mem.text('wRivalName'), tuple(party), tuple(stored), tuple(box_counts), active_box,
-                    owned, seen, mem.byte('wJohtoBadges') | (mem.byte('wKantoBadges') << 8),
-                    tuple(row for rows in pockets.values() for row in rows), pockets,
-                    int.from_bytes(mem.read('wMoney', 3), 'big'), mem.word('wCoins'),
-                    mem.byte('wBattleMode'), mem.byte('wEnemyMonSpecies'), mem.byte('wEnemyMonLevel'),
-                    mem.word('wEnemyMonHP'), mem.word('wEnemyMonMaxHP'), mem.byte('wTrainerClass'), mem.byte('wBattleType'),
-                    (mem.word('wGameTimeHours'), mem.byte('wGameTimeMinutes'), mem.byte('wGameTimeSeconds')),
-                    mem.byte('wHallOfFameCount'), mem.read('wEventFlags', 256), screen_tiles, tuple(objects), valid, data,
-                    daycare=daycare, egg_ready=bool(mem.byte('wDayCareMan') & 64),
-                    breeding_compatible=bool(mem.byte('wDayCareMan') & 32), roamers=tuple(roamers),
-                    step_count=mem.byte('wStepCount'), happiness_cycle=mem.byte('wHappinessStepCount'),
-                    enemy_shiny=_enemy_shiny(mem, battle), bug_contest=bool(mem.byte('wStatusFlags2') & 4),
-                    script_running=bool(mem.byte('wScriptRunning')), wild_pending=mem.byte('wTempWildMonSpecies'),
-                    map_music=mem.byte('wMapMusic'),
-                    farfetchd_position=(mem.byte('wFarfetchdPosition') if 'wFarfetchdPosition' in data.symbols
-                                        else None),
-                    strength=bool(mem.byte('wBikeFlags') & 1), flash=bool(mem.byte('wStatusFlags') & 4),
-                    map_width=mem.byte('wMapWidth'))
+    return Snapshot(frame, mid, raw['wXCoord'][0], raw['wYCoord'][0],
+                    player_name, rival_name, party, stored, box_counts, active_box,
+                    owned, seen, raw['wJohtoBadges'][0] | (raw['wKantoBadges'][0] << 8), items, dict(bag),
+                    number(raw['wMoney'], 'big'), number(raw['wCoins'], 'big'),
+                    battle, raw['wEnemyMonSpecies'][0], raw['wEnemyMonLevel'][0],
+                    number(raw['wEnemyMonHP'], 'big'), number(raw['wEnemyMonMaxHP'], 'big'),
+                    raw['wTrainerClass'][0], raw['wBattleType'][0],
+                    (number(raw['wGameTimeHours'], 'big'), raw['wGameTimeMinutes'][0], raw['wGameTimeSeconds'][0]),
+                    raw['wHallOfFameCount'][0], event_flags, screen_tiles, objects, valid, data,
+                    daycare=daycare, egg_ready=bool(raw['wDayCareMan'][0] & 64),
+                    breeding_compatible=bool(raw['wDayCareMan'][0] & 32), roamers=roamers,
+                    step_count=raw['wStepCount'][0], happiness_cycle=raw['wHappinessStepCount'][0],
+                    enemy_shiny=_enemy_shiny(raw, battle), bug_contest=bool(raw['wStatusFlags2'][0] & 4),
+                    script_running=bool(raw['wScriptRunning'][0]), wild_pending=raw['wTempWildMonSpecies'][0],
+                    map_music=raw['wMapMusic'][0],
+                    farfetchd_position=(raw['wFarfetchdPosition'][0] if 'wFarfetchdPosition' in raw else None),
+                    strength=bool(raw['wBikeFlags'][0] & 1), flash=bool(raw['wStatusFlags'][0] & 4),
+                    map_width=raw['wMapWidth'][0])
