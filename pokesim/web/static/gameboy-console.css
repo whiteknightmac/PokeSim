@@ -140,7 +140,8 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
   background: #9ba982;
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img {
-  filter: grayscale(1) contrast(1.18) brightness(.94);
+  /* Restore the subdued olive-green DMG phosphor tint in monochrome mode. */
+  filter: grayscale(1) sepia(.58) hue-rotate(34deg) saturate(.72) contrast(1.18) brightness(.94);
 }
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   opacity: .78;
