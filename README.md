@@ -15,7 +15,7 @@ Everything runs locally, with no model API or subscription.
 On an x86-64 or 64-bit ARM machine with Docker Compose:
 
 ```sh
-curl -fL --retry 3 --create-dirs -o pokesim/compose.yaml https://github.com/afk-sapien/PokeSim/releases/latest/download/compose.quickstart.yaml
+curl -fL --retry 3 --create-dirs -o pokesim/compose.yaml https://github.com/whiteknightmac/PokeSim/releases/latest/download/compose.quickstart.yaml
 cd pokesim
 docker compose up -d --wait
 ```
@@ -145,7 +145,7 @@ package manager:
 Open a new terminal, then install the current public release:
 
 ```sh
-uv tool install --python 3.12 --managed-python https://github.com/afk-sapien/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
+uv tool install --python 3.12 --managed-python https://github.com/whiteknightmac/PokeSim/releases/download/v0.7.17/pokesim-0.7.17-py3-none-any.whl
 uv tool update-shell
 ```
 
@@ -169,8 +169,8 @@ See [release status and known limits](RELEASE_STATUS.md).
 - [Statistics and counting rules](docs/adventure-statistics.md)
 - [Backups and troubleshooting](docs/operations.md)
 - [Authentication and view links](docs/authentication.md)
-- [Report a bug or request a feature](https://github.com/afk-sapien/PokeSim/issues)
-- [Discussions](https://github.com/afk-sapien/PokeSim/discussions) and [contributing](CONTRIBUTING.md)
+- [Report a bug or request a feature](https://github.com/whiteknightmac/PokeSim/issues)
+- [Discussions](https://github.com/whiteknightmac/PokeSim/discussions) and [contributing](CONTRIBUTING.md)
 - [Security](SECURITY.md) and [community guidelines](CODE_OF_CONDUCT.md)
 
 PokeSim is an unofficial fan project, unaffiliated with Pokémon's rights holders.
