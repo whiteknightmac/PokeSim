@@ -298,6 +298,43 @@
   border-color:#123c70;
   box-shadow:inset 1px 2px 2px rgba(255,255,255,.38),inset -2px -3px 3px rgba(0,0,0,.25),0 3px 0 #12365f,0 4px 5px rgba(0,0,0,.24);
 }
+/* Physical A/B legends on every handheld. The first button is B, the second is A. */
+.library .handheld-buttons i {
+  position:relative;
+}
+.library .handheld-buttons i::after {
+  display:block;
+  content:"B";
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  color:rgba(255,255,255,.94);
+  font:900 11px/1 Arial,sans-serif;
+  letter-spacing:0;
+  text-shadow:0 1px 1px rgba(0,0,0,.55);
+  transform:rotate(25deg);
+}
+.library .handheld-buttons i:nth-child(2)::after {
+  content:"A";
+}
+/* Pokémon Yellow / Pikachu GBC edition uses its distinctive green B and red A buttons. */
+.library .handheld-pikachu .handheld-buttons i:first-child {
+  background:linear-gradient(145deg,#75c66b,#258a38 52%,#155b27);
+  border-color:#174d25;
+  box-shadow:inset 1px 2px 2px rgba(255,255,255,.38),inset -2px -3px 3px rgba(0,0,0,.25),0 3px 0 #164c25,0 4px 5px rgba(0,0,0,.24);
+}
+.library .handheld-pikachu .handheld-buttons i:first-child::after {
+  color:#f4ffe9;
+}
+.library .handheld-pikachu .handheld-buttons i:nth-child(2) {
+  background:linear-gradient(145deg,#ff7770,#d92e32 52%,#9d171f);
+  border-color:#8f1d24;
+  box-shadow:inset 1px 2px 2px rgba(255,255,255,.38),inset -2px -3px 3px rgba(0,0,0,.25),0 3px 0 #85171d,0 4px 5px rgba(0,0,0,.24);
+}
+.library .handheld-pikachu .handheld-buttons i:nth-child(2)::after {
+  color:#fff4ef;
+}
 .library .handheld-brand {
   position:relative;
   padding-top:7px;
