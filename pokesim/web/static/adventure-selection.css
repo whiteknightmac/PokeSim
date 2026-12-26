@@ -1,0 +1,162 @@
+/* Adventure Selection — version-aware cartridge cards, built on the existing green PokeSim theme. */
+.library [data-view="library"] { gap: var(--s5); }
+.library .adventure-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  align-items: stretch;
+  gap: clamp(16px, 2vw, 26px);
+}
+.library .adventure-card {
+  --game-accent: var(--signal);
+  position: relative;
+  overflow: clip;
+  border: 1px solid var(--rule);
+  border-top: 4px solid var(--game-accent);
+  background: linear-gradient(180deg, var(--panel-2), var(--panel));
+  box-shadow: var(--key-inset), 3px 3px 0 var(--bevel-lo);
+  transition: transform 150ms ease, box-shadow 150ms ease, border-color 150ms ease;
+}
+.library .adventure-card.red { --game-accent: #c65b4d; }
+.library .adventure-card.blue { --game-accent: #6797c7; }
+.library .adventure-card.yellow { --game-accent: #d6b94d; }
+.library .adventure-card.gold { --game-accent: #c5a34a; }
+.library .adventure-card.silver { --game-accent: #aeb9bf; }
+.library .adventure-card.crystal { --game-accent: #65aeb5; }
+.library .adventure-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--game-accent);
+  box-shadow: var(--key-inset), 5px 6px 0 var(--bevel-lo);
+}
+.library .card-banner {
+  min-height: 50px;
+  padding-inline: clamp(12px, 1.4vw, 20px);
+  background: color-mix(in srgb, var(--game-accent) 15%, var(--panel-2));
+  border-bottom-color: color-mix(in srgb, var(--game-accent) 34%, var(--rule));
+}
+.library .card-banner > .micro {
+  color: var(--ink);
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+.library .state-pill {
+  flex: none;
+  border-color: color-mix(in srgb, var(--game-accent) 48%, var(--rule));
+  background: var(--panel);
+}
+.library .card-screen {
+  position: relative;
+  isolation: isolate;
+  background:
+    linear-gradient(90deg, transparent 0 8px, rgba(255,255,255,.025) 8px 9px, transparent 9px),
+    var(--bezel);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.05), inset 0 -2px 0 rgba(0,0,0,.22);
+}
+.library .card-screen::before {
+  content: "";
+  position: absolute;
+  inset: 9px;
+  z-index: -1;
+  border: 1px solid color-mix(in srgb, var(--game-accent) 32%, transparent);
+  pointer-events: none;
+}
+.library .card-screen img {
+  outline: 1px solid rgba(255,255,255,.12);
+  box-shadow: 0 0 0 5px rgba(0,0,0,.14), 0 5px 16px rgba(0,0,0,.24);
+}
+.library .card-screen--off {
+  background: var(--well);
+}
+.library .card-body {
+  padding: clamp(14px, 1.6vw, 20px);
+  gap: var(--s3);
+}
+.library .card-body h2 {
+  min-width: 0;
+  font-size: clamp(17px, 1.35vw, 21px);
+  letter-spacing: .055em;
+}
+.library .card-name { text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.library .card-strip {
+  padding-top: var(--s3);
+  border-top-color: color-mix(in srgb, var(--game-accent) 30%, var(--rule-faint));
+}
+.library .card-strip .readout { color: var(--ink); }
+.library .card-actions {
+  padding: 12px clamp(12px, 1.4vw, 18px);
+  background: color-mix(in srgb, var(--game-accent) 7%, var(--panel-2));
+  border-top-color: color-mix(in srgb, var(--game-accent) 28%, var(--rule-faint));
+}
+.library .card-actions .key {
+  min-height: 46px;
+  border-color: color-mix(in srgb, var(--game-accent) 42%, var(--rule));
+}
+.library .card-actions .key:hover:not(:disabled) {
+  border-color: var(--game-accent);
+}
+.library .card-actions .card-start,
+.library .card-actions .key--primary {
+  background: color-mix(in srgb, var(--game-accent) 18%, var(--panel));
+}
+.library .card-actions .key:focus-visible,
+.library .card-link:focus-visible::after {
+  outline-color: var(--focus);
+}
+@media (min-width: 1200px) {
+  .library .adventure-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .library .adventure-grid { grid-template-columns: minmax(0, 1fr); }
+  .library .card-banner { min-height: 48px; }
+  .library .card-actions { padding: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .library .adventure-card { transition: none; }
+}
+
+/* Recorded save progress: Pokédex, held shinies and League wins. */
+.library .card-progress {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0 2px;
+  border-top: 1px dashed var(--rule-faint);
+}
+.library .card-progress-item { min-width: 0; }
+.library .card-progress-item + .card-progress-item {
+  padding-left: 10px;
+  border-left: 1px solid var(--rule-faint);
+}
+.library .card-progress-item dt {
+  color: var(--ink-3);
+  font: var(--f-micro) / 1.3 var(--font-panel);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+.library .card-progress-item dd {
+  margin: 4px 0 0;
+  color: var(--ink);
+  font: var(--f-read) / 1.15 var(--font-panel);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.library .card-progress-item dd span {
+  color: var(--ink-3);
+  font-size: .78em;
+  font-weight: 500;
+}
+@media (max-width: 380px) {
+  .library .card-progress { gap: 5px; }
+  .library .card-progress-item + .card-progress-item { padding-left: 6px; }
+  .library .card-progress-item dt { font-size: 10px; }
+}
+
+.library .card-progress-unavailable {
+  color: var(--ink-3);
+  font-size: .72em;
+  font-weight: 500;
+  letter-spacing: .01em;
+}
+.library .card-progress-item dd .card-progress-unavailable {
+  display: inline-block;
+  padding-top: 2px;
+}
