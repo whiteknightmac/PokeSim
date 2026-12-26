@@ -1801,3 +1801,73 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
   box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 -3px 0 rgba(35,55,29,.22), 0 2px 0 rgba(15,28,17,.22);
 }
 .rail.rail nav:not(.breadcrumb) a[aria-current]:hover { color: #263a29; }
+
+
+/* Dark mode: near-black hardware with only a restrained green undertone. */
+[data-theme="dark"] .rail,
+[data-theme="auto"] .rail {
+  background:
+    linear-gradient(180deg, rgba(180,205,165,.045), transparent 48%),
+    linear-gradient(110deg, #101710 0%, #090E0A 54%, #060906 100%) !important;
+  border-bottom-color: #263528 !important;
+  box-shadow: 0 3px 0 rgba(0,0,0,.65), 0 7px 18px rgba(0,0,0,.32);
+}
+[data-theme="dark"] .rail .brandplate .mark,
+[data-theme="auto"] .rail .brandplate .mark {
+  border-color: #29382A;
+  background: linear-gradient(145deg, #344936, #1D2B1F 68%, #111A13);
+}
+[data-theme="dark"] .rail nav:not(.breadcrumb) a,
+[data-theme="dark"] .rail nav:not(.breadcrumb) a:first-child,
+[data-theme="dark"] .rail nav:not(.breadcrumb) a:last-child,
+[data-theme="auto"] .rail nav:not(.breadcrumb) a,
+[data-theme="auto"] .rail nav:not(.breadcrumb) a:first-child,
+[data-theme="auto"] .rail nav:not(.breadcrumb) a:last-child {
+  border-color: rgba(153,180,139,.19);
+  background: linear-gradient(180deg,rgba(160,190,145,.075),rgba(0,0,0,.28));
+  color: #C4D0BC;
+  box-shadow: inset 0 1px 0 rgba(220,240,210,.055), 0 1px 2px rgba(0,0,0,.35);
+}
+[data-theme="dark"] .rail nav:not(.breadcrumb) a:hover,
+[data-theme="auto"] .rail nav:not(.breadcrumb) a:hover {
+  background: #1C2A1D;
+  border-color: #526A4D;
+  color: #F0F3E9;
+}
+[data-theme="dark"] .rail nav:not(.breadcrumb) a[aria-current],
+[data-theme="dark"] .rail nav:not(.breadcrumb) a[aria-current="page"],
+[data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current],
+[data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current="page"] {
+  background: linear-gradient(180deg,#40563A,#293B2A);
+  border-color: #627B58;
+  color: #E6EEDC;
+  text-shadow: 0 1px 1px rgba(0,0,0,.5);
+  box-shadow: inset 0 1px 0 rgba(220,240,210,.10), inset 0 -3px 0 rgba(0,0,0,.2), 0 2px 0 rgba(0,0,0,.35);
+}
+[data-theme="dark"] .rail nav:not(.breadcrumb) a[aria-current]:hover,
+[data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current]:hover { color: #F0F3E9; }
+[data-theme="dark"] .rail .breadcrumb > a,
+[data-theme="auto"] .rail .breadcrumb > a,
+[data-theme="dark"] .rail .connection,
+[data-theme="auto"] .rail .connection { color: #AABBA2; }
+@media (prefers-color-scheme: dark) {
+  [data-theme="auto"] .rail {
+    background:
+      linear-gradient(180deg, rgba(180,205,165,.045), transparent 48%),
+      linear-gradient(110deg, #101710 0%, #090E0A 54%, #060906 100%) !important;
+    border-bottom-color: #263528 !important;
+  }
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a,
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a:first-child,
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a:last-child {
+    border-color: rgba(153,180,139,.19);
+    background: linear-gradient(180deg,rgba(160,190,145,.075),rgba(0,0,0,.28));
+    color: #C4D0BC;
+  }
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current],
+  [data-theme="auto"] .rail nav:not(.breadcrumb) a[aria-current="page"] {
+    background: linear-gradient(180deg,#40563A,#293B2A);
+    border-color: #627B58;
+    color: #E6EEDC;
+  }
+}
