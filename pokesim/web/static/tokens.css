@@ -114,7 +114,7 @@
    warn      #634707  chassis  5.37  panel  6.78  panel-2  6.17  well  4.68
    crit      #93201A  chassis  5.31  panel  6.71  panel-2  6.10  well  4.63
    link      #184A63  chassis  5.94  panel  7.51  panel-2  6.83  well  5.19
-   bezel-ink #8E9A6B  on bezel 6.03
+   bezel-ink #91A17A  on bezel 6.03
    rule vs panel 4.19, rule vs chassis 3.31, focus vs panel 6.54,
    focus vs chassis 5.17, focus vs well 4.51, focus halo vs bezel 16.32,
    lit vs unlit meter cell signal 3.65, ok 4.16, warn 3.02, crit 4.49. An
@@ -128,7 +128,7 @@
   --panel-2: #DDDAD0;
   --well: #C2BFB4;
   --bezel: #14170F;
-  --bezel-ink: #8E9A6B;
+  --bezel-ink: #91A17A;
 
   --ink: #191C1A;
   --ink-2: #3B3F39;
@@ -169,31 +169,31 @@
    and the lamps and readouts carry the panel. Nothing is pure white and no
    large field is bright, because this runs on a monitor all night.
 
-   ink       #DEE1D8  chassis 14.83  panel 13.25  panel-2 11.90  well 15.34
-   ink-2     #AEB2A9  chassis  9.10  panel  8.14  panel-2  7.30  well  9.41
-   ink-3     #8D9289  chassis  6.17  panel  5.52  panel-2  4.95  well  6.38
+   ink       #E0E5D9  chassis 14.83  panel 13.25  panel-2 11.90  well 15.34
+   ink-2     #AAB4A5  chassis  9.10  panel  8.14  panel-2  7.30  well  9.41
+   ink-3     #7F8A7B  chassis  6.17  panel  5.52  panel-2  4.95  well  6.38
    signal    #F0913F  chassis  8.25  panel  7.37  panel-2  6.62  well  8.53
    ok        #72C983  chassis  9.72  panel  8.68  panel-2  7.80  well 10.05
    warn      #DDB350  chassis  9.94  panel  8.88  panel-2  7.98  well 10.28
    crit      #F0776A  chassis  7.06  panel  6.31  panel-2  5.66  well  7.30
    link      #7DBFDE  chassis  9.70  panel  8.67  panel-2  7.78  well 10.03
-   bezel-ink #8E9A6B  on bezel 6.98
+   bezel-ink #91A17A  on bezel 6.98
    rule vs panel 3.51, rule vs chassis 3.93, focus vs panel 7.37,
    focus vs chassis 8.25, focus vs well 8.53, focus vs bezel 8.83,
    lit vs unlit meter cell 4.90 - 6.90                                       */
 [data-theme="dark"] {
   color-scheme: dark;
 
-  --chassis: #0A0C0A;
-  --panel: #171A18;
-  --panel-2: #20241F;
-  --well: #050605;
+  --chassis: #050705;
+  --panel: #0D110E;
+  --panel-2: #141A15;
+  --well: #020402;
   --bezel: #000000;
-  --bezel-ink: #8E9A6B;
+  --bezel-ink: #91A17A;
 
-  --ink: #DEE1D8;
-  --ink-2: #AEB2A9;
-  --ink-3: #8D9289;
+  --ink: #E0E5D9;
+  --ink-2: #AAB4A5;
+  --ink-3: #7F8A7B;
 
   --signal: #F0913F;
   --signal-lamp: #F0913F;
@@ -205,17 +205,17 @@
   --crit-lamp: #F0776A;
   --link: #7DBFDE;
 
-  --rule: #6C7169;
-  --rule-faint: #31352F;
-  --cell-off: #2B2F2A;
+  --rule: #455444;
+  --rule-faint: #202A21;
+  --cell-off: #1B241C;
   --meter-off: var(--cell-off);
 
-  --bevel-hi: rgba(224, 232, 216, 0.07);
+  --bevel-hi: rgba(205, 224, 195, 0.055);
   --bevel-lo: rgba(0, 0, 0, 0.75);
   --wash: rgba(240, 145, 63, 0.14);
   --focus: #F0913F;
-  --focus-halo: #0A0C0A;
-  --stipple: rgba(224, 232, 216, 0.10);
+  --focus-halo: #050705;
+  --stipple: rgba(180, 205, 165, 0.065);
 
   /* Dimmed rather than inverted: mid grey, so a dark sprite outline still
      reads and thirty of them do not glare at 3am. */
@@ -227,14 +227,14 @@
 @media (prefers-color-scheme: dark) {
   [data-theme="auto"] {
     color-scheme: dark;
-    --chassis: #0A0C0A;
-    --panel: #171A18;
-    --panel-2: #20241F;
-    --well: #050605;
+    --chassis: #050705;
+    --panel: #0D110E;
+    --panel-2: #141A15;
+    --well: #020402;
     --bezel: #000000;
-    --ink: #DEE1D8;
-    --ink-2: #AEB2A9;
-    --ink-3: #8D9289;
+    --ink: #E0E5D9;
+    --ink-2: #AAB4A5;
+    --ink-3: #7F8A7B;
     --signal: #F0913F;
     --signal-lamp: #F0913F;
     --ok: #72C983;
@@ -244,16 +244,16 @@
     --crit: #F0776A;
     --crit-lamp: #F0776A;
     --link: #7DBFDE;
-    --rule: #6C7169;
-    --rule-faint: #31352F;
-    --cell-off: #2B2F2A;
+    --rule: #455444;
+    --rule-faint: #202A21;
+    --cell-off: #1B241C;
     --meter-off: var(--cell-off);
-    --bevel-hi: rgba(224, 232, 216, 0.07);
+    --bevel-hi: rgba(205, 224, 195, 0.055);
     --bevel-lo: rgba(0, 0, 0, 0.75);
     --wash: rgba(240, 145, 63, 0.14);
     --focus: #F0913F;
-    --focus-halo: #0A0C0A;
-    --stipple: rgba(224, 232, 216, 0.10);
+    --focus-halo: #050705;
+    --stipple: rgba(180, 205, 165, 0.065);
     --plate: #8F8C84;
     --plate-ink: #191C1A;
     --plate-grid: rgba(0, 0, 0, 0.22);
