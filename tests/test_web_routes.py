@@ -83,6 +83,12 @@ def test_frame_diagnostics_reports_worker_publication_counters(tmp_path):
         'watching': False,
         'stream_fps_target': 30,
         'emulated_frames': 1024,
+        'timing_avg_ms': {
+            'emulator_tick': 0,
+            'frame_encode_publish': 0,
+            'snapshot_observe': 0,
+            'frame_pacing': 0,
+        },
     }
 
 
