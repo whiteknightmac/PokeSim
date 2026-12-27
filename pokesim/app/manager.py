@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import errno
 from contextlib import asynccontextmanager, suppress
 import hmac
 import ipaddress
@@ -2154,6 +2155,33 @@ def configure_logging(root):
     return handler
 
 
+DESKTOP_PORT = 8000
+DESKTOP_PORT_FALLBACKS = 10
+
+
+def bind_listener(host, port, *, fallback=False, fallback_count=DESKTOP_PORT_FALLBACKS):
+    """Bind the preferred port, optionally trying the next few ports for desktop use."""
+    candidates = range(port, port + fallback_count + 1) if fallback else (port,)
+    for candidate in candidates:
+        listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if os.name == 'nt':
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        # Accepted sockets inherit this. Without it every response on a reused
+        # connection waits out a 40 ms delayed acknowledgement before its body is sent.
+        listener.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+        try:
+            listener.bind((host, candidate))
+            listener.listen(128)
+            return listener
+        except OSError as error:
+            listener.close()
+            if not fallback or error.errno != errno.EADDRINUSE or candidate == candidates[-1]:
+                raise
+    raise OSError(errno.EADDRINUSE, 'No available PokeSim desktop port')
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog='pokesim',
@@ -2172,20 +2200,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     root = args.data_dir or (user_directory() / 'library' if args.desktop else Path(os.environ.get('POKESIM_APP_DIR', 'pokesim-app')))
     host = args.host or ('127.0.0.1' if args.desktop else os.environ.get('HOST', '127.0.0.1'))
-    port = args.port if args.port is not None else (0 if args.desktop else int(os.environ.get('PORT', '8000')))
+    port = args.port if args.port is not None else (DESKTOP_PORT if args.desktop else int(os.environ.get('PORT', '8000')))
     configure_logging(root)
     logging.getLogger('httpx').setLevel(logging.WARNING)
     import uvicorn
-    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as listener:
-        if os.name == 'nt':
-            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
-        else:
-            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        # Accepted sockets inherit this. Without it every response on a reused
-        # connection waits out a 40 ms delayed acknowledgement before its body is sent.
-        listener.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        listener.bind((host, port))
-        listener.listen(128)
+    listener = bind_listener(host, port, fallback=args.desktop and args.port is None)
+    with listener:
         actual_port = listener.getsockname()[1]
         browser_host = '127.0.0.1' if host in {'0.0.0.0', '::'} else host
         public_url = args.public_url or os.environ.get('PUBLIC_URL') or f'http://{browser_host}:{actual_port}'
