@@ -362,6 +362,6 @@ test('the frame reader splits parts with and without a length', () => {
   assert.deepEqual(frames.map(item => Buffer.from(item.body).toString()), ['one', 'two'])
   const tagged = createPartReader('pokesimframe')
   const [measured] = tagged.push(Buffer.from(
-    '--pokesimframe\\r\\nContent-Type: image/png\\r\\nContent-Length: 3\\r\\nX-PokeSim-Frame-Seq: 42\\r\\n\\r\\nimg\\r\\n'))
+    '--pokesimframe\r\nContent-Type: image/png\r\nContent-Length: 3\r\nX-PokeSim-Frame-Seq: 42\r\n\r\nimg\r\n'))
   assert.equal(measured.headers['x-pokesim-frame-seq'], '42')
 })
