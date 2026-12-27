@@ -73,11 +73,12 @@ def test_managed_pages_scope_all_game_resources_and_navigation(tmp_path, path):
 
 
 def test_yellow_pikachu_uses_the_cartridge_specific_rom_portrait(tmp_path):
-    portrait = tmp_path / 'sprites' / 'yellow' / '25.png'
+    assets = tmp_path / 'assets'
+    portrait = assets / 'sprites' / 'yellow' / '25.png'
     portrait.parent.mkdir(parents=True)
     portrait.write_bytes(b'Yellow ROM portrait')
 
-    client = TestClient(app(tmp_path))
+    client = TestClient(app(tmp_path, assets_dir=assets))
     page = client.get('/')
     assert '/sprites/yellow/25.png' in Links(page.text).urls
     response = client.get('/sprites/yellow/25.png')
