@@ -7,6 +7,7 @@ import hashlib
 import hmac
 import json
 import math
+from pathlib import Path
 import httpx
 import re
 import secrets
