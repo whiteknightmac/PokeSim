@@ -199,6 +199,8 @@ class SimulationSettings:
         # Gen I modules load their tables at import time, so choose Yellow data before importing them.
         os.environ[VARIANT_ENV] = 'yellow' if cartridge is not None and cartridge.version == 'yellow' else 'red'
         for name, value in self.to_dict().items():
+            if name == 'assets_dir':
+                continue
             if isinstance(value, bool):
                 encoded = '1' if value else '0'
             elif name == 'ntfy_mute' or name.startswith('nickname_'):
@@ -210,7 +212,7 @@ class SimulationSettings:
             os.environ.update(HOST='127.0.0.1', PORT='8000', TRADING_URL='', TRADING_INSTANCE='', TRADE_TOKEN='')
         from .. import config
         for name, value in self.to_dict().items():
-            if name == 'game_data_dir':
+            if name in {'game_data_dir', 'assets_dir'}:
                 continue
             if name in {'rom_path', 'data_dir'}:
                 value = Path(value)
