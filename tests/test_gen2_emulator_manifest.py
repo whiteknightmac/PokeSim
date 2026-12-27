@@ -144,3 +144,31 @@ def test_real_gen2_autosave_manifest_has_the_lock_and_no_legacy_tag(cartridge):
         assert 'pyboy_version' not in manifest
     finally:
         pb.stop(save=False)
+
+
+def test_gen2_live_frame_uses_fast_lossless_png_encoding(monkeypatch):
+    """The live worker should not spend its single-threaded frame budget on default PNG compression."""
+    from PIL import Image
+    from pokesim.gen2 import emulator as module
+
+    image = Image.new('RGB', (160, 144), 'black')
+    image.putpixel((0, 0), (255, 255, 255))
+    calls = {}
+    save = Image.Image.save
+
+    def tracked_save(self, fp, format=None, **options):
+        calls.update(options)
+        return save(self, fp, format=format, **options)
+
+    monkeypatch.setattr(Image.Image, 'save', tracked_save)
+    monkeypatch.setattr(module, 'solid', lambda value: False)
+    emu = module.Emulator.__new__(module.Emulator)
+    emu.pb = SimpleNamespace(screen=SimpleNamespace(image=image))
+    emu.still_image = b''
+
+    frame = emu._frame_png()
+
+    assert calls['compress_level'] == 1
+    assert frame.startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+    assert emu.still_image == frame
+
