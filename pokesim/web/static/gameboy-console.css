@@ -1666,8 +1666,8 @@ body[data-page="index"] .game-card .manual-controls .abxy button[data-b="select"
    standard Game Boy Color carts, and the Yellow edition's green/red pair.
    These colour-only overrides leave the approved layout and input targets
    untouched. */
-body[data-page="index"] .game-card.lcd-dmg .manual-controls .abxy button[data-b="a"],
-body[data-page="index"] .game-card.lcd-dmg .manual-controls .abxy button[data-b="b"] {
+body[data-page="index"] .game-card.lcd-dmg-cartridge .manual-controls .abxy button[data-b="a"],
+body[data-page="index"] .game-card.lcd-dmg-cartridge .manual-controls .abxy button[data-b="b"] {
   background: linear-gradient(145deg, #91415f 0%, #762b4b 48%, #572039 100%) !important;
   border-color: #4d1c34 !important;
   color: #f5e9ee !important;
