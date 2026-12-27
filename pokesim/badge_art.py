@@ -74,7 +74,7 @@ def _extract_cached(sha1: str, version: str, raw: bytes, gen2_offset: tuple[int,
         return ()
     if version in GEN1_BADGE_GFX:
         bank, address = GEN1_BADGE_GFX[version]
-        start = _rom_offset(bank, address) + 32 * TILE_BYTES
+        start = _rom_offset(bank, address)
         # Gen I stores each leader portrait immediately before its matching badge:
         # eight portrait tiles, then eight badge tiles in alternating four-tile groups.
         graphics = raw[start:start + 64 * TILE_BYTES]
