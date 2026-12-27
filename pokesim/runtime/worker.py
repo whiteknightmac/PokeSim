@@ -99,7 +99,8 @@ def serve(bootstrap, parent_stream, ready_stream):
                       finished)
         app = create_app(runtime.emulator, runtime.store,
                          base_path=f'/games/{bootstrap.adventure_id}',
-                         adventure_id=bootstrap.adventure_id, adventure_name=bootstrap.adventure_name)
+                         adventure_id=bootstrap.adventure_id, adventure_name=bootstrap.adventure_name,
+                         assets_dir=bootstrap.settings.get('assets_dir'))
         app.state.runtime = runtime
         app.state.bootstrap = bootstrap
 
