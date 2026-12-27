@@ -1629,3 +1629,20 @@ body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
     top: -6px;
   }
 }
+
+/* Raise the DMG action-button pair together so the upper A button aligns
+   with the top of the D-pad, while preserving the B-lower/A-higher diagonal. */
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+  top: 0;
+}
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+  top: -16px;
+}
+@media (max-width: 480px) {
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+    top: 0;
+  }
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+    top: -12px;
+  }
+}
