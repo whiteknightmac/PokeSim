@@ -12,7 +12,7 @@ def tile(fill: tuple[int, int]) -> bytes:
     return bytes(fill) * 8
 
 
-def badge_tiles(seed: int) -> bytes:
+def badge_tiles() -> bytes:
     # Four visually distinct 8x8 tiles, one for each quadrant of a badge.
     return (tile((0xFF, 0x00)) + tile((0x00, 0xFF))
             + tile((0xFF, 0xFF)) + tile((0x00, 0x00)))
@@ -23,7 +23,7 @@ def test_gen1_badges_are_read_from_interleaved_face_badge_tiles():
     graphics = _rom_offset(3, 0x6A9E)
     for index in range(8):
         start = graphics + (index * 8 + 4) * TILE_BYTES
-        rom[start:start + 4 * TILE_BYTES] = badge_tiles(index)
+        rom[start:start + 4 * TILE_BYTES] = badge_tiles()
     raw = bytes(rom)
 
     sprites = _extract_cached(sha1(raw).hexdigest(), "red", raw, None)
