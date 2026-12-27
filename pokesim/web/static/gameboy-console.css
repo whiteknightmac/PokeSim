@@ -1409,3 +1409,125 @@ body[data-page="index"] .game-card .manual-controls .keymap > div:first-child {
     height: 100%;
   }
 }
+
+
+/* Game Boy DMG-style D-pad: four directional zones form one continuous,
+   moulded cross instead of four separate square keys. Keep all data-b
+   targets and their pointer/keyboard behaviour unchanged. */
+body[data-page="index"] .game-card .manual-controls .dpad {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: unset;
+  gap: 0;
+  width: min(100%, 144px);
+  aspect-ratio: 1;
+  height: auto;
+  box-sizing: border-box;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  isolation: isolate;
+}
+body[data-page="index"] .game-card .manual-controls .dpad::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -5px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 42% 35%, rgba(255,255,255,.12), transparent 48%),
+    radial-gradient(circle, rgba(18,24,17,.16) 0 48%, rgba(255,255,255,.07) 58%, transparent 72%);
+  pointer-events: none;
+}
+body[data-page="index"] .game-card .manual-controls .dpad::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: 50%;
+  width: 19%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(12,15,13,.72);
+  border-radius: 50%;
+  background: linear-gradient(145deg, #55575a 0%, #393b3e 55%, #292b2e 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.2),
+    inset 0 -1px 2px rgba(0,0,0,.42),
+    0 1px 2px rgba(0,0,0,.32);
+  pointer-events: none;
+}
+body[data-page="index"] .game-card .manual-controls .dpad button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(145deg, #55575a 0%, #414347 42%, #2c2e32 100%);
+  color: #e5e6e2;
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.19),
+    inset -1px -1px 1px rgba(0,0,0,.38),
+    0 2px 3px rgba(0,0,0,.22);
+  font-size: 16px;
+  text-shadow: 0 1px 2px rgba(0,0,0,.75);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="up"] {
+  border-radius: 7px 7px 0 0;
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.2),
+    inset -1px 0 1px rgba(0,0,0,.3),
+    0 2px 3px rgba(0,0,0,.2);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="left"] {
+  border-radius: 7px 0 0 7px;
+  box-shadow:
+    inset 1px 1px 1px rgba(255,255,255,.2),
+    inset 0 -1px 1px rgba(0,0,0,.3),
+    0 2px 3px rgba(0,0,0,.2);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="right"] {
+  border-radius: 0 7px 7px 0;
+  box-shadow:
+    inset -1px 1px 1px rgba(255,255,255,.16),
+    inset 0 -1px 1px rgba(0,0,0,.3),
+    0 2px 3px rgba(0,0,0,.2);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="down"] {
+  border-radius: 0 0 7px 7px;
+  box-shadow:
+    inset 1px -1px 1px rgba(0,0,0,.3),
+    inset -1px -1px 1px rgba(0,0,0,.3),
+    0 2px 3px rgba(0,0,0,.2);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button:active {
+  transform: translateY(1px);
+  filter: brightness(.88);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.42);
+}
+body[data-page="index"] .game-card .manual-controls .dpad button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  body[data-page="index"] .game-card .manual-controls .dpad {
+    width: min(100%, 144px);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-page="index"] .game-card .manual-controls .dpad button {
+    transition: none;
+  }
+}
