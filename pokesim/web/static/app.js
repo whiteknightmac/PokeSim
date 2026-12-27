@@ -505,11 +505,19 @@ async function refreshEvents(append = false) {
     // A full newest page that ends above every shown entry may have skipped some between them, and
     // Load more only reads below the oldest shown, so the journal starts again from that page.
     const restart = !append && (!eventRows.length || rows.length === EVENT_PAGE && rows.at(-1).id > eventRows[0].id)
-    if (append) eventRows = [...eventRows, ...rows.filter((row) => !eventRows.some((existing) => existing.id === row.id))]
-    else if (restart) eventRows = rows
+    if (append) {
+      const known = new Set(eventRows.map((row) => row.id))
+      for (const row of rows) {
+        if (!known.has(row.id)) {
+          eventRows.push(row)
+          known.add(row.id)
+        }
+      }
+    } else if (restart) eventRows = rows
     else {
       // New entries push the oldest out, so an open tab holds only what its viewer loaded.
-      const merged = [...rows, ...eventRows.filter((row) => !rows.some((existing) => existing.id === row.id))]
+      const incoming = new Set(rows.map((row) => row.id))
+      const merged = [...rows, ...eventRows.filter((row) => !incoming.has(row.id))]
       eventRows = merged.slice(0, eventWindow)
       if (merged.length > eventWindow) moreAvailable = true
     }
