@@ -970,3 +970,47 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .l
   opacity: .86;
   mix-blend-mode: multiply;
 }
+
+
+/* Fullscreen LCD pixel registration.
+   The live frame is the Game Boy's native 160x144 image. screen.js measures
+   its actual displayed dimensions and sets one CSS cell per source pixel,
+   so the lattice follows the image at every fullscreen size instead of
+   remaining a fixed 3px texture. */
+body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image::after {
+  background-size:
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    auto,
+    auto;
+}
+body[data-page="index"] .game-card.lcd-gbc .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-pikachu-edition .screen-well:fullscreen .lcd-image::after {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(24,33,26,.25) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(24,33,26,.21) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    radial-gradient(circle, rgba(34,43,35,.2) 0 .45px, transparent .8px),
+    linear-gradient(128deg, rgba(235,239,225,.09) 0%, rgba(223,228,215,.02) 18%, transparent 43% 72%, rgba(32,39,32,.06) 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 59%, rgba(34,42,34,.09) 100%);
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size:
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    auto,
+    auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}
