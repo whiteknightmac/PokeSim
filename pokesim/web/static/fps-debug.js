@@ -5,7 +5,7 @@
   const WINDOW_MS = 2000
   const samples = {raf: [], received: [], decoded: [], displayed: [], worker: [], mask: [], longTasks: []}
   const metrics = window.PokeSimFrameMetrics = {received: samples.received, decoded: samples.decoded,
-    displayed: samples.displayed, mode: 'connecting'}
+    displayed: samples.displayed, mode: 'connecting', lastSequence: null, workerSequence: null}
   const now = () => performance.now()
   const prune = (items, time) => {
     while (items.length && items[0].time < time - WINDOW_MS) items.shift()
@@ -26,15 +26,15 @@
     'box-shadow:0 4px 18px rgba(0,0,0,.28)', 'pointer-events:none'
   ].join(';')
   panel.innerHTML = '<strong style="display:block;margin-bottom:4px;color:#c5e6a9">POKESIM · LIVE DIAGNOSTICS</strong>' +
-    '<div>Browser refresh <b data-metric="raf">—</b> FPS</div>' +
-    '<div>Worker publishes <b data-metric="worker">—</b> FPS</div>' +
-    '<div>Stream received <b data-metric="received">—</b> FPS</div>' +
-    '<div>Image decoded <b data-metric="decoded">—</b> FPS</div>' +
-    '<div>Screen displayed <b data-metric="displayed">—</b> FPS</div>' +
+    '<div>Browser refresh <b data-metric="raf">-</b> FPS</div>' +
+    '<div>Worker publishes <b data-metric="worker">-</b> FPS</div>' +
+    '<div>Stream received <b data-metric="received">-</b> FPS</div>' +
+    '<div>Image decoded <b data-metric="decoded">-</b> FPS</div>' +
+    '<div>Screen displayed <b data-metric="displayed">-</b> FPS</div>' +
     '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
-    '<div>Worker sequence <b data-metric="sequence">—</b></div>' +
-    '<div>DMG mask avg <b data-metric="mask">—</b> ms</div>' +
-    '<div>Long tasks <b data-metric="tasks">—</b> / 2s</div>' +
+    '<div>Worker sequence <b data-metric="sequence">-</b></div>' +\n    '<div>Worker-to-stream gap <b data-metric="gap">-</b> frames</div>' +
+    '<div>DMG mask avg <b data-metric="mask">-</b> ms</div>' +
+    '<div>Long tasks <b data-metric="tasks">-</b> / 2s</div>' +
     '<div style="margin-top:5px;color:#aab5a5;font-size:10px">Rolling 2-second window · ?debug-fps=1</div>'
   document.body.append(panel)
 
@@ -105,7 +105,7 @@
     }
     const workerRate = samples.worker.length
       ? (samples.worker.reduce((sum, item) => sum + item.value, 0) / samples.worker.length).toFixed(1)
-      : '—'
+      : '-'
     set('raf', rate(samples.raf).toFixed(1))
     set('worker', workerRate)
     set('received', rate(samples.received).toFixed(1))
