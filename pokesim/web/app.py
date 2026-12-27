@@ -12,6 +12,7 @@ import httpx
 import re
 import secrets
 import threading
+import time
 import zlib
 
 from fastapi import FastAPI, HTTPException, Query, Header
@@ -967,6 +968,19 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
             'X-Audio-Speed': str(speed),
         })
 
+    @app.get("/api/frame-diagnostics")
+    def frame_diagnostics():
+        # Read-only counters for the opt-in browser FPS panel. frame_seq advances only when
+        # the worker has finished encoding and published a new image.
+        last = getattr(emu, "_last_publish", 0.0)
+        return {
+            "frame_seq": getattr(emu, "frame_seq", 0),
+            "last_publish_age_ms": round((time.monotonic() - last) * 1000, 1) if last else None,
+            "watching": time.monotonic() < getattr(emu, "_watch_until", 0.0),
+            "stream_fps_target": config.STREAM_FPS,
+            "emulated_frames": getattr(emu, "executed_frames", 0),
+        }
+
     @app.get("/frame.jpg")
     def frame():
         # The library thumbnail polls this, so skip blank transition frames where the game keeps them.
@@ -992,7 +1006,7 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
                 data = await asyncio.to_thread(emu.current_frame)
                 seq, sent = emu.frame_seq, clock()
                 if data:
-                    yield part(data)
+                    yield part(data, seq)
                 while True:
                     emu.watch()     # keep frames being produced for as long as this stream is open
                     # A paused game draws nothing new. Sending its frame again now and then keeps the
@@ -1000,7 +1014,7 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
                     if emu.frame_seq != seq or clock() - sent >= STREAM_KEEPALIVE_SECONDS:
                         seq, sent = emu.frame_seq, clock()
                         if emu.frame_image:
-                            yield part(emu.frame_image)
+                            yield part(emu.frame_image, seq)
                     bell.clear()
                     if emu.frame_seq == seq:
                         # A new frame goes out at once. The poll stays as the fallback and the keepalive.
