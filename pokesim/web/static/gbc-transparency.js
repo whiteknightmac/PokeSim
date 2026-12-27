@@ -36,21 +36,6 @@
     return ((first + second + third) - 0.4375) * 0.065 * 255
   }
 
-  function luminance(data, x, y) {
-    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return 1
-    const offset = (y * WIDTH + x) * 4
-    return (data[offset] * 0.2126 + data[offset + 1] * 0.7152 +
-      data[offset + 2] * 0.0722) / 255
-  }
-
-  function isWhite(data, x, y) {
-    if (x < 0 || x >= WIDTH || y < 0 || y >= HEIGHT) return true
-    const offset = (y * WIDTH + x) * 4
-    const brightness = luminance(data, x, y)
-    const minimum = Math.min(data[offset], data[offset + 1], data[offset + 2]) / 255
-    return brightness > 0.90 && minimum > 0.81
-  }
-
   function isGbcCard(card) {
     if (!card || card.classList.contains('lcd-dmg-monochrome')) return false
     return card.classList.contains('lcd-gbc') ||
@@ -103,11 +88,25 @@
       const frame = context.getImageData(0, 0, WIDTH, HEIGHT)
       const source = new Uint8ClampedArray(frame.data)
       const output = frame.data
+      const brightnessMap = new Float32Array(WIDTH * HEIGHT)
+      const whiteMap = new Uint8Array(WIDTH * HEIGHT)
+
+      // Cache source luminance and white-pixel detection once per frame. The
+      // shadow pass samples this small map instead of rereading RGB channels.
+      for (let i = 0, pixel = 0; i < brightnessMap.length; i++, pixel += 4) {
+        const red = source[pixel]
+        const green = source[pixel + 1]
+        const blue = source[pixel + 2]
+        const brightness = (red * 0.2126 + green * 0.7152 + blue * 0.0722) / 255
+        brightnessMap[i] = brightness
+        whiteMap[i] = brightness > 0.90 && Math.min(red, green, blue) / 255 > 0.81 ? 1 : 0
+      }
 
       for (let y = 0; y < HEIGHT; y++) {
         for (let x = 0; x < WIDTH; x++) {
-          const pixel = (y * WIDTH + x) * 4
-          const brightness = luminance(source, x, y)
+          const index = y * WIDTH + x
+          const pixel = index * 4
+          const brightness = brightnessMap[index]
 
           // Recreate the shader's soft, offset 3x3 drop shadow on the backing.
           let shadow = 0
@@ -116,26 +115,28 @@
             for (let sx = -1; sx <= 1; sx++) {
               const sampleX = x - 3 + sx
               const sampleY = y - 3 + sy
-              if (isWhite(source, sampleX, sampleY)) continue
-              shadow += 1 - luminance(source, sampleX, sampleY)
+              if (sampleX < 0 || sampleX >= WIDTH || sampleY < 0 || sampleY >= HEIGHT) continue
+              const sample = sampleY * WIDTH + sampleX
+              if (whiteMap[sample]) continue
+              shadow += 1 - brightnessMap[sample]
               samples++
             }
           }
           const shadowStrength = samples ? (shadow / samples) * SHADOW_OPACITY : 0
           const grain = paperGrain(x, y)
-          const backing = BASE.map(channel =>
-            Math.max(0, Math.min(255, channel + grain)) *
-            (1 - shadowStrength * SHADOW_DARKEN)
-          )
+          const shade = 1 - shadowStrength * SHADOW_DARKEN
+          const backingRed = Math.max(0, Math.min(255, BASE[0] + grain)) * shade
+          const backingGreen = Math.max(0, Math.min(255, BASE[1] + grain)) * shade
+          const backingBlue = Math.max(0, Math.min(255, BASE[2] + grain)) * shade
 
           // Pixel Transparency v1.1's default bright-pixel mode:
           // 0.20 base alpha × perceptual brightness × 2.665.
           const transparency = Math.max(0, Math.min(1,
             BASE_ALPHA * brightness * BRIGHTNESS_SCALE))
 
-          output[pixel] = source[pixel] * (1 - transparency) + backing[0] * transparency
-          output[pixel + 1] = source[pixel + 1] * (1 - transparency) + backing[1] * transparency
-          output[pixel + 2] = source[pixel + 2] * (1 - transparency) + backing[2] * transparency
+          output[pixel] = source[pixel] * (1 - transparency) + backingRed * transparency
+          output[pixel + 1] = source[pixel + 1] * (1 - transparency) + backingGreen * transparency
+          output[pixel + 2] = source[pixel + 2] * (1 - transparency) + backingBlue * transparency
           output[pixel + 3] = source[pixel + 3]
         }
       }
