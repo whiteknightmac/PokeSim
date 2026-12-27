@@ -1811,7 +1811,9 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome.lcd-mask-active .lcd-image
   content: none !important;
   display: none !important;
 }
-body[data-page="index"] .game-card.lcd-dmg.lcd-mask-active .lcd-image > canvas,
-body[data-page="index"] .game-card.lcd-dmg-monochrome.lcd-mask-active .lcd-image > canvas {
+body[data-page="index"] .game-card .lcd-image > canvas {
+  display: none;
+}
+body[data-page="index"] .game-card.lcd-mask-active .lcd-image > canvas {
   display: block;
 }
