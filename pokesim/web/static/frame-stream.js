@@ -37,7 +37,7 @@
       if (headEnd < 0) return null
       const head = String.fromCharCode(...held.subarray(at + start.length, headEnd))
       const headers = {}
-      for (const line of head.split('\\r\\n')) {
+      for (const line of head.split('\r\n')) {
         const colon = line.indexOf(':')
         if (colon > 0) headers[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim()
       }
