@@ -1802,3 +1802,16 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .l
   opacity: .68;
   mix-blend-mode: soft-light;
 }
+
+
+/* Experimental DMG framebuffer mask: replace the uniform grid with a canvas
+   whose cell seams respond to local contrast in each decoded 160x144 frame. */
+body[data-page="index"] .game-card.lcd-dmg.lcd-mask-active .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome.lcd-mask-active .lcd-image::after {
+  content: none !important;
+  display: none !important;
+}
+body[data-page="index"] .game-card.lcd-dmg.lcd-mask-active .lcd-image > canvas,
+body[data-page="index"] .game-card.lcd-dmg-monochrome.lcd-mask-active .lcd-image > canvas {
+  display: block;
+}
