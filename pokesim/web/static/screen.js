@@ -81,7 +81,8 @@
   const streamGrace = 2000
   const debugFrameStream = new URLSearchParams(window.location.search).get('debug-fps') === '1'
   const parts = window.PokeSimFrameStream
-  const canStream = Boolean(parts && typeof ReadableStream === 'function' && typeof Blob === 'function')
+  const canStream = Boolean(parts && typeof ReadableStream === 'function' && typeof Blob === 'function' &&
+    typeof AbortController === 'function' && typeof PokeSim?.fetch === 'function')
   // One open stream sends every frame the game draws. Polling is the fallback.
   let streaming = canStream
   let pollFailed = false
@@ -129,6 +130,7 @@
   ]
   if (streamDiagnostics) {
     streamDiagnostics.support = streamSupport.map(([name, supported]) => `${name} ${supported ? 'yes' : 'no'}`).join(' · ')
+    if (!canStream) streamDiagnostics.result = 'Streaming unavailable'
   }
 
   async function present(blob, signal) {
