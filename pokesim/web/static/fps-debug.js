@@ -5,7 +5,8 @@
   const WINDOW_MS = 2000
   const samples = {raf: [], received: [], decoded: [], displayed: [], worker: [], broker: [], mask: [], longTasks: []}
   const metrics = window.PokeSimFrameMetrics = {received: samples.received, decoded: samples.decoded,
-    displayed: samples.displayed, broker: samples.broker, mode: 'connecting', lastSequence: null,\n    workerSequence: null, lastBrokerTime: null, brokerSequence: null}
+    displayed: samples.displayed, broker: samples.broker, mode: 'connecting', lastSequence: null,
+    workerSequence: null, lastBrokerTime: null, brokerSequence: null}
   const now = () => performance.now()
   const prune = (items, time) => {
     while (items.length && items[0].time < time - WINDOW_MS) items.shift()
@@ -27,7 +28,8 @@
   ].join(';')
   panel.innerHTML = '<strong style="display:block;margin-bottom:4px;color:#c5e6a9">POKESIM · LIVE DIAGNOSTICS</strong>' +
     '<div>Browser refresh <b data-metric="raf">-</b> FPS</div>' +
-    '<div>Worker publishes <b data-metric="worker">-</b> FPS</div>' +\n    '<div>Broker forwards <b data-metric="broker">-</b> FPS</div>' +
+    '<div>Worker publishes <b data-metric="worker">-</b> FPS</div>' +
+    '<div>Broker forwards <b data-metric="broker">-</b> FPS</div>' +
     '<div>Stream received <b data-metric="received">-</b> FPS</div>' +
     '<div>Image decoded <b data-metric="decoded">-</b> FPS</div>' +
     '<div>Screen displayed <b data-metric="displayed">-</b> FPS</div>' +
@@ -113,6 +115,10 @@
       : '-'
     set('raf', rate(samples.raf).toFixed(1))
     set('worker', workerRate)
+    const brokerRate = samples.broker.length
+      ? (samples.broker.reduce((sum, item) => sum + item.value, 0) / samples.broker.length).toFixed(1)
+      : '-'
+    set('broker', brokerRate)
     set('received', rate(samples.received).toFixed(1))
     set('decoded', rate(samples.decoded).toFixed(1))
     set('displayed', rate(samples.displayed).toFixed(1))
