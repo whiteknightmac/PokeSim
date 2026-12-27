@@ -1716,22 +1716,21 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image img {
   filter: grayscale(1) contrast(1.18) brightness(.94) !important;
 }
 
-/* This is the actual monochrome shader: tint the game image with the olive
-   veil using multiply, as in the previously working DMG implementation. */
+/* The monochrome palette layer stays independent of the pixel texture.
+   Multiply keeps bright source pixels olive instead of allowing white to leak
+   through; the original grayscale/contrast image filter above is unchanged. */
 body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   background-color: #9ba982 !important;
   background-image:
-    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(37,54,29,.055) 0 1px, transparent 1px 3px),
     linear-gradient(132deg, rgba(255,255,255,.14), transparent 25% 70%, rgba(37,54,29,.07)),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(37,54,29,.16)) !important;
-  background-size: 3px 3px, auto, auto, auto;
   opacity: .78 !important;
   mix-blend-mode: multiply !important;
 }
 
-/* Separate square-cell definition and glass reflection from the palette. */
+/* A fine, square LCD matrix: narrow gaps define each cell without turning
+   the image into a coarse grid. Reflection remains a separate, gentle layer. */
 body[data-page="index"] .game-card.lcd-dmg .lcd-image::after,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::after {
   content: "";
@@ -1739,13 +1738,13 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::after {
   z-index: 2;
   inset: 0;
   background:
-    repeating-linear-gradient(90deg, rgba(31,46,24,.09) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(31,46,24,.075) 0 1px, transparent 1px 3px),
-    linear-gradient(132deg, rgba(218,226,184,.13), transparent 28% 68%, rgba(26,40,21,.075)),
-    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.12));
+    repeating-linear-gradient(90deg, rgba(31,46,24,.14) 0 .5px, transparent .5px 3px),
+    repeating-linear-gradient(0deg, rgba(31,46,24,.12) 0 .5px, transparent .5px 3px),
+    linear-gradient(132deg, rgba(218,226,184,.12), transparent 28% 68%, rgba(26,40,21,.065)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.10));
   background-size: 3px 3px, 3px 3px, auto, auto;
-  opacity: .52;
-  mix-blend-mode: soft-light;
+  opacity: .62;
+  mix-blend-mode: multiply;
   pointer-events: none;
 }
 
