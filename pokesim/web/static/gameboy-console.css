@@ -1290,3 +1290,87 @@ body[data-page="index"] .game-card .manual-controls .keymap-note {
     box-shadow: none;
   }
 }
+
+
+/* Final control geometry corrections: true cross D-pad and stable key rows. */
+body[data-page="index"] .game-card .manual-controls .dpad {
+  grid-template-columns: repeat(3, 43px);
+  grid-template-rows: repeat(3, 43px);
+  grid-auto-flow: unset;
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="up"] {
+  grid-column: 2;
+  grid-row: 1;
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="left"] {
+  grid-column: 1;
+  grid-row: 2;
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="right"] {
+  grid-column: 3;
+  grid-row: 2;
+}
+body[data-page="index"] .game-card .manual-controls .dpad button[data-b="down"] {
+  grid-column: 2;
+  grid-row: 3;
+}
+body[data-page="index"] .game-card .manual-controls .abxy {
+  grid-template-columns: repeat(2, minmax(58px, 68px));
+  gap: 8px 9px;
+}
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="start"],
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="select"] {
+  width: 58px;
+  min-width: 0;
+  height: 25px;
+  min-height: 25px;
+  justify-self: center;
+  padding: 0 3px;
+  border-radius: 999px;
+  font-size: 8px;
+  letter-spacing: .04em;
+}
+body[data-page="index"] .game-card .manual-controls .keymap {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 7px 14px;
+  width: 100%;
+  min-width: 0;
+}
+body[data-page="index"] .game-card .manual-controls .keymap > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: initial;
+  gap: 6px;
+  min-width: 0;
+}
+body[data-page="index"] .game-card .manual-controls .keymap dt {
+  min-width: 0;
+  white-space: nowrap;
+}
+body[data-page="index"] .game-card .manual-controls .keymap dd {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  min-width: 0;
+}
+body[data-page="index"] .game-card .manual-controls .keymap kbd {
+  flex: 0 0 auto;
+}
+@media (max-width: 760px) {
+  body[data-page="index"] .game-card .manual-controls .keymap {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 480px) {
+  body[data-page="index"] .game-card .manual-controls .keymap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  body[data-page="index"] .game-card .manual-controls .keymap > div {
+    grid-template-columns: minmax(64px, 1fr) auto;
+  }
+}
