@@ -385,7 +385,6 @@
       if (picture) container.querySelector(`[data-adventure-id="${game.id}"] .card-screen img`)?.replaceWith(picture)
       const currentPicture = container.querySelector(`[data-adventure-id="${game.id}"] .card-screen img`)
       if (currentPicture?.complete && currentPicture.naturalWidth) {
-        window.PokeSimGbcTransparency?.apply(currentPicture)
         applyDmgAdventureMask(currentPicture)
       }
       if (control) {
@@ -1433,7 +1432,6 @@
 
   document.addEventListener('load', event => {
     if (event.target?.matches?.('#adventure-list .card-screen img')) {
-      window.PokeSimGbcTransparency?.apply(event.target)
       applyDmgAdventureMask(event.target)
     }
   }, true)
@@ -1455,7 +1453,6 @@
       next.decode().then(() => {
         if (picture.isConnected) {
           picture.replaceWith(next)
-          window.PokeSimGbcTransparency?.apply(next)
           applyDmgAdventureMask(next)
         }
       }, () => {})
