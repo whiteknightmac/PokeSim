@@ -271,7 +271,7 @@ test('a refused stream polls at once', async () => {
   assert.equal(view.streamRequests(), 1)
   assert.equal(view.requests(), 1)
   assert.equal(view.shown(), 'polled')
-  assert.match(diagnostics.streamDiagnostics.error, /multipart boundary/)
+  assert.match(diagnostics.streamDiagnostics.error, /HTTP unknown/)
 })
 
 test('a stream that ends after frames opens again and keeps the picture', async () => {
