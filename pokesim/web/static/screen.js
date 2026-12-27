@@ -58,7 +58,10 @@
           const below = y < 143 ? luminance[i + 160] : here
           const edge = Math.max(Math.abs(here - left), Math.abs(here - right),
             Math.abs(here - above), Math.abs(here - below))
-          const strength = Math.max(0, Math.min(.34, (edge - 7) / 95))
+          // Darker DMG shades also count as active cells, so solid sprite fills
+          // retain their lattice even when their interior has no local edge.
+          const tone = Math.max(0, (235 - here) / 220 * .22)
+          const strength = Math.max(0, Math.min(.34, Math.max((edge - 7) / 95, tone)))
           if (strength < .012) continue
           maskContext.fillStyle = 'rgba(25,42,22,' + strength.toFixed(3) + ')'
           // Fine top/left cell seams; each native pixel remains a square.
