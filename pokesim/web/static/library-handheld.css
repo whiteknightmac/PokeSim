@@ -901,20 +901,3 @@
   opacity: .78;
   mix-blend-mode: multiply;
 }
-
-/* Feather the DMG phosphor and adaptive pixel layer past the artwork edge.
-   The shader softly spills into the existing LCD surround so it reads as
-   one piece of glass, while leaving the image and physical shell geometry intact. */
-.library .adventure-card.handheld-dmg .card-screen .lcd-image::before,
-.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::before {
-  inset: -6px;
-  -webkit-mask-image: radial-gradient(ellipse closest-side at center, #000 80%, rgba(0,0,0,.88) 91%, transparent 100%);
-  mask-image: radial-gradient(ellipse closest-side at center, #000 80%, rgba(0,0,0,.88) 91%, transparent 100%);
-}
-.library .adventure-card.lcd-mask-active .card-screen .lcd-image > canvas.dmg-framebuffer-mask {
-  inset: -6px;
-  width: calc(100% + 12px);
-  height: calc(100% + 12px);
-  -webkit-mask-image: radial-gradient(ellipse closest-side at center, #000 80%, rgba(0,0,0,.88) 91%, transparent 100%);
-  mask-image: radial-gradient(ellipse closest-side at center, #000 80%, rgba(0,0,0,.88) 91%, transparent 100%);
-}
