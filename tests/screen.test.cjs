@@ -222,13 +222,17 @@ test('stops hidden-tab downloads and resumes when visible', async () => {
 
 test('one stream request shows every frame and skips to the newest of a burst', async () => {
   const stream = feed()
-  const view = viewer([], undefined, {}, [stream])
+  const diagnostics = {streamDiagnostics: {support: '', result: '', contentType: '', firstByteMs: null,
+    firstFrameMs: null, fallback: '', error: ''}}
+  const view = viewer([], undefined, {PokeSimFrameMetrics: diagnostics}, [stream])
   await flush()
   assert.equal(view.streamRequests(), 1)
+  assert.match(diagnostics.streamDiagnostics.support, /ReadableStream yes/)
   stream.send('first')
   await flush()
   assert.equal(view.shown(), 'first')
   assert.equal(view.status.hidden, true)
+  assert.equal(diagnostics.streamDiagnostics.firstFrameMs, 0)
   stream.send('second', 'third')
   await flush()
   assert.equal(view.shown(), 'third')
@@ -257,14 +261,18 @@ test('a stream that shows nothing within two seconds gives way to polling', asyn
   await view.advance(100)
   assert.equal(view.requests(), 2)
   assert.equal(view.streamRequests(), 1)
+  assert.equal(diagnostics.streamDiagnostics.fallback, 'No complete frame within 2000ms')
 })
 
 test('a refused stream polls at once', async () => {
-  const view = viewer([response('polled')], undefined, {}, [{ok: false}])
+  const diagnostics = {streamDiagnostics: {support: '', result: '', contentType: '', firstByteMs: null,
+    firstFrameMs: null, fallback: '', error: ''}}
+  const view = viewer([response('polled')], undefined, {PokeSimFrameMetrics: diagnostics}, [{ok: false}])
   await flush()
   assert.equal(view.streamRequests(), 1)
   assert.equal(view.requests(), 1)
   assert.equal(view.shown(), 'polled')
+  assert.match(diagnostics.streamDiagnostics.error, /HTTP unknown/)
 })
 
 test('a stream that ends after frames opens again and keeps the picture', async () => {
@@ -360,4 +368,8 @@ test('the frame reader splits parts with and without a length', () => {
   const sized = createPartReader('pokesimframe')
   const frames = sized.push(Buffer.concat([part('one'), part('two')]))
   assert.deepEqual(frames.map(item => Buffer.from(item.body).toString()), ['one', 'two'])
+  const tagged = createPartReader('pokesimframe')
+  const [measured] = tagged.push(Buffer.from(
+    '--pokesimframe\r\nContent-Type: image/png\r\nContent-Length: 3\r\nX-PokeSim-Frame-Seq: 42\r\n\r\nimg\r\n'))
+  assert.equal(measured.headers['x-pokesim-frame-seq'], '42')
 })

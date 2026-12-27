@@ -36,7 +36,12 @@
       const headEnd = find(held, HEAD_END, at + start.length)
       if (headEnd < 0) return null
       const head = String.fromCharCode(...held.subarray(at + start.length, headEnd))
-      const field = name => new RegExp(`^${name}:\\s*(.+?)\\s*$`, 'im').exec(head)?.[1]
+      const headers = {}
+      for (const line of head.split('\r\n')) {
+        const colon = line.indexOf(':')
+        if (colon > 0) headers[line.slice(0, colon).trim().toLowerCase()] = line.slice(colon + 1).trim()
+      }
+      const field = name => headers[name.toLowerCase()]
       const bodyStart = headEnd + HEAD_END.length
       const length = Number.parseInt(field('content-length'), 10)
       let bodyEnd
@@ -48,16 +53,22 @@
         bodyEnd = find(held, between, bodyStart)
         if (bodyEnd < 0) return null
       }
-      return {frame: {type: field('content-type') || '', body: held.slice(bodyStart, bodyEnd)}, used: bodyEnd}
+      return {frame: {type: field('content-type') || '', body: held.slice(bodyStart, bodyEnd), headers}, used: bodyEnd}
     }
 
     return {
       // Add bytes from the stream. Returns the frames they complete, oldest first.
       push(chunk) {
-        const joined = new Uint8Array(held.length + chunk.length)
-        joined.set(held)
-        joined.set(chunk, held.length)
-        held = joined
+        if (!held.length) {
+          // The common case starts with an empty remainder. Reuse the incoming stream chunk
+          // instead of allocating and copying it before parsing.
+          held = chunk
+        } else {
+          const joined = new Uint8Array(held.length + chunk.length)
+          joined.set(held)
+          joined.set(chunk, held.length)
+          held = joined
+        }
         const frames = []
         for (let part = next(); part; part = next()) {
           frames.push(part.frame)

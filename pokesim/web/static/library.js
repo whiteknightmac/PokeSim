@@ -1391,39 +1391,13 @@
     }
     const context = canvas.getContext('2d', {willReadFrequently: true})
     if (!context || !picture.complete || !picture.naturalWidth) return
-    try {
-      context.clearRect(0, 0, 160, 144)
-      context.drawImage(picture, 0, 0, 160, 144)
-      const {data} = context.getImageData(0, 0, 160, 144)
-      const luminance = new Uint8Array(160 * 144)
-      for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
-        luminance[i] = Math.round(data[p] * .2126 + data[p + 1] * .7152 + data[p + 2] * .0722)
-      }
-      context.clearRect(0, 0, 160, 144)
-      for (let y = 0; y < 144; y++) {
-        for (let x = 0; x < 160; x++) {
-          const i = y * 160 + x
-          const here = luminance[i]
-          const left = x ? luminance[i - 1] : here
-          const right = x < 159 ? luminance[i + 1] : here
-          const above = y ? luminance[i - 160] : here
-          const below = y < 143 ? luminance[i + 160] : here
-          const edge = Math.max(Math.abs(here - left), Math.abs(here - right),
-            Math.abs(here - above), Math.abs(here - below))
-          const tone = Math.max(0, (235 - here) / 220 * .22)
-          const strength = Math.max(0, Math.min(.34, Math.max((edge - 7) / 95, tone)))
-          if (strength < .012) continue
-          context.fillStyle = 'rgba(25,42,22,' + strength.toFixed(3) + ')'
-          context.fillRect(x, y, 1, .42)
-          context.fillRect(x, y, .42, 1)
-        }
-      }
-      card.classList.add('lcd-mask-active')
-    } catch (error) {
+    if (!window.PokeSimDmgMask?.render(picture, context)) {
       // If canvas analysis is unavailable, retain the established CSS texture.
       canvas.remove()
       card.classList.remove('lcd-mask-active')
+      return
     }
+    card.classList.add('lcd-mask-active')
   }
 
   document.addEventListener('load', event => {

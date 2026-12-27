@@ -70,11 +70,67 @@ PRESS_WAIT_SECONDS = 2
 CONTROL_WAIT_SECONDS = 10
 GAME_READ_PATHS = {'', 'pokedex', 'team', 'journey', 'pc', 'journal', 'journal/stats', 'stats', 'stats/pokemon', 'stats/items', 'trading',
                    'api/pokedex', 'api/pokedex/status', 'api/trading', 'api/interactions',
-                   'api/audio', 'api/lease', 'api/state', 'api/badges/status', 'api/events', 'api/progress', 'api/statistics', 'api/statistics/activity', 'api/shiny-log', 'api/states', 'api/goals', 'api/catalogue', 'healthz', 'frame.jpg', 'stream', 'feed.xml', 'item-artwork'}
+                   'api/audio', 'api/lease', 'api/state', 'api/frame-diagnostics', 'api/badges/status', 'api/events', 'api/progress', 'api/statistics', 'api/statistics/activity', 'api/shiny-log', 'api/states', 'api/goals', 'api/catalogue', 'healthz', 'frame.jpg', 'stream', 'feed.xml', 'item-artwork'}
 
 # Pages a person opens. A stopped adventure answers these with its status page, not raw JSON.
 GAME_PAGES = {'', 'pokedex', 'team', 'journey', 'pc', 'journal', 'journal/stats', 'stats', 'stats/pokemon',
               'stats/items', 'trading'}
+
+
+async def _stamp_broker_frames(chunks):
+    """Add opt-in broker sequence and monotonic timestamps to worker multipart frame headers."""
+    marker = b'--pokesimframe'
+    pending = bytearray()
+    body_remaining = None
+    sequence = 0
+    async for chunk in chunks:
+        pending.extend(chunk)
+        while True:
+            if body_remaining is not None:
+                if not pending:
+                    break
+                size = min(body_remaining, len(pending))
+                if size:
+                    yield bytes(pending[:size])
+                    del pending[:size]
+                body_remaining -= size
+                if body_remaining:
+                    break
+                body_remaining = None
+                continue
+            marker_at = pending.find(marker)
+            if marker_at < 0:
+                safe = max(0, len(pending) - len(marker) + 1)
+                if safe:
+                    yield bytes(pending[:safe])
+                    del pending[:safe]
+                break
+            if marker_at:
+                yield bytes(pending[:marker_at])
+                del pending[:marker_at]
+            head_end = pending.find(b'\r\n\r\n', len(marker))
+            if head_end < 0:
+                break
+            header = bytes(pending[:head_end])
+            length = None
+            for line in header.split(b'\r\n'):
+                if line.lower().startswith(b'content-length:'):
+                    length = line.split(b':', 1)[1].strip()
+                    break
+            if length is None:
+                yield bytes(pending)
+                pending.clear()
+                async for rest in chunks:
+                    yield rest
+                return
+            sequence += 1
+            stamp = (f"\r\nX-PokeSim-Broker-Seq: {sequence}"
+                     f"\r\nX-PokeSim-Broker-Time: {time.monotonic():.6f}").encode()
+            yield bytes(pending[:head_end]) + stamp + bytes(pending[head_end:head_end + 4])
+            del pending[:head_end + 4]
+            body_remaining = int(length)
+    if pending:
+        yield bytes(pending)
 
 
 class CapReached(Exception):
@@ -2113,11 +2169,15 @@ def create_app(manager, shutdown=lambda: None, stopping=lambda: False):
             page = page.replace((SPRITE_META % SPRITE_VERSION).encode(), meta.encode(), 1)
             return Response(page, status_code=200, media_type=response.headers['content-type'])
         async def stream():
-            # Decode here rather than forwarding raw bytes: `content-encoding` is not one of
+            # Decode here rather than forwarding raw bytes: content-encoding is not one of
             # the headers that survive below, so a compressed child response would otherwise
             # reach the browser as undeclared gzip.
             checked = time.monotonic()
-            try:
+            debug_frames = (path == 'stream' and request.query_params.get('debug-fps') == '1'
+                            and 'boundary=pokesimframe' in response.headers.get('content-type', ''))
+
+            async def upstream_chunks():
+                nonlocal checked
                 async for chunk in response.aiter_bytes():
                     # The server waits for open requests before any game saves, and a screen never
                     # ends by itself. A finite reply, such as a save export, still finishes whole.
@@ -2128,6 +2188,15 @@ def create_app(manager, shutdown=lambda: None, stopping=lambda: False):
                             return
                         checked = time.monotonic()
                     yield chunk
+
+            try:
+                chunks = upstream_chunks()
+                if debug_frames:
+                    async for chunk in _stamp_broker_frames(chunks):
+                        yield chunk
+                else:
+                    async for chunk in chunks:
+                        yield chunk
             finally:
                 await response.aclose()
         safe_headers = {key: value for key, value in response.headers.items()

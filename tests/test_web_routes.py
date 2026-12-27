@@ -55,7 +55,9 @@ def app(tmp_path, **kwargs):
                'shot': '42.png', 'state': None}]
     store = SimpleNamespace(shots=shots, event=lambda _: events[0], events=lambda **_: events, get=lambda _: None,
                             trade_preferences=lambda: {}, _kept=lambda _reader, read: read(None))
-    return create_app(SimpleNamespace(status=lambda: {}), store, **kwargs)
+    emu = SimpleNamespace(status=lambda: {}, frame_seq=17, _last_publish=0.0,
+                          _watch_until=0.0, executed_frames=1024)
+    return create_app(emu, store, **kwargs)
 
 
 @pytest.mark.parametrize('path', ['/', '/pc', '/pokedex', '/journal', '/trading', '/events/42'])
@@ -70,6 +72,24 @@ def test_managed_pages_scope_all_game_resources_and_navigation(tmp_path, path):
     assert all(url.startswith(('/games/red-two/', '#', 'https://')) or url == '/' for url in urls)
     assert 'Second Red' in response.text
     assert 'id="adventure-switcher"' in response.text
+
+
+def test_frame_diagnostics_reports_worker_publication_counters(tmp_path):
+    response = TestClient(app(tmp_path)).get('/api/frame-diagnostics')
+    assert response.status_code == 200
+    assert response.json() == {
+        'frame_seq': 17,
+        'last_publish_age_ms': None,
+        'watching': False,
+        'stream_fps_target': 30,
+        'emulated_frames': 1024,
+        'timing_avg_ms': {
+            'emulator_tick': 0,
+            'frame_encode_publish': 0,
+            'snapshot_observe': 0,
+            'frame_pacing': 0,
+        },
+    }
 
 
 def test_yellow_pikachu_uses_the_cartridge_specific_rom_portrait(tmp_path):

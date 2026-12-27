@@ -38,39 +38,7 @@
     // Avoid reprocessing the same decoded frame and keep the work bounded.
     if (maskSource === screen.src) return
     maskSource = screen.src
-    try {
-      maskContext.clearRect(0, 0, 160, 144)
-      maskContext.drawImage(screen, 0, 0, 160, 144)
-      const {data} = maskContext.getImageData(0, 0, 160, 144)
-      const luminance = new Uint8Array(160 * 144)
-      for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
-        luminance[i] = Math.round(data[p] * .2126 + data[p + 1] * .7152 + data[p + 2] * .0722)
-      }
-      maskContext.clearRect(0, 0, 160, 144)
-      // A native LCD cell gets a stronger boundary when its neighbourhood
-      // contains an edge. Smoothly ramp the line strength to avoid harsh specks.
-      for (let y = 0; y < 144; y++) {
-        for (let x = 0; x < 160; x++) {
-          const i = y * 160 + x
-          const here = luminance[i]
-          const left = x ? luminance[i - 1] : here
-          const right = x < 159 ? luminance[i + 1] : here
-          const above = y ? luminance[i - 160] : here
-          const below = y < 143 ? luminance[i + 160] : here
-          const edge = Math.max(Math.abs(here - left), Math.abs(here - right),
-            Math.abs(here - above), Math.abs(here - below))
-          // Darker DMG shades also count as active cells, so solid sprite fills
-          // retain their lattice even when their interior has no local edge.
-          const tone = Math.max(0, (235 - here) / 220 * .22)
-          const strength = Math.max(0, Math.min(.34, Math.max((edge - 7) / 95, tone)))
-          if (strength < .012) continue
-          maskContext.fillStyle = 'rgba(25,42,22,' + strength.toFixed(3) + ')'
-          // Fine top/left cell seams; each native pixel remains a square.
-          maskContext.fillRect(x, y, 1, .42)
-          maskContext.fillRect(x, y, .42, 1)
-        }
-      }
-    } catch (error) {
+    if (!window.PokeSimDmgMask?.render(screen, maskContext)) {
       // Tainted/unsupported canvas: leave the original CSS texture in place.
       lcdImage.classList.remove('lcd-mask-active')
       maskCanvas.remove()
@@ -111,8 +79,10 @@
   // A stream that shows no frame this soon is being held back on the way, usually by a proxy
   // that buffers it. The page then polls for frames instead.
   const streamGrace = 2000
+  const debugFrameStream = new URLSearchParams(window.location.search).get('debug-fps') === '1'
   const parts = window.PokeSimFrameStream
-  const canStream = Boolean(parts && typeof ReadableStream === 'function' && typeof Blob === 'function')
+  const canStream = Boolean(parts && typeof ReadableStream === 'function' && typeof Blob === 'function' &&
+    typeof AbortController === 'function' && typeof PokeSim?.fetch === 'function')
   // One open stream sends every frame the game draws. Polling is the fallback.
   let streaming = canStream
   let pollFailed = false
@@ -150,12 +120,26 @@
 
   // Decode a frame before it replaces the picture, then show it now or when cached sound reaches
   // it. Returns whether the frame was kept. A frame that cannot be decoded throws.
+  const frameMetrics = window.PokeSimFrameMetrics
+  const streamDiagnostics = frameMetrics?.streamDiagnostics || null
+  const streamSupport = [
+    ['ReadableStream', typeof ReadableStream === 'function'],
+    ['Blob', typeof Blob === 'function'],
+    ['AbortController', typeof AbortController === 'function'],
+    ['Fetch', typeof PokeSim?.fetch === 'function'],
+  ]
+  if (streamDiagnostics) {
+    streamDiagnostics.support = streamSupport.map(([name, supported]) => `${name} ${supported ? 'yes' : 'no'}`).join(' · ')
+    if (!canStream) streamDiagnostics.result = 'Streaming unavailable'
+  }
+
   async function present(blob, signal) {
     const url = URL.createObjectURL(blob)
     try {
       const candidate = new Image()
       candidate.src = url
       await candidate.decode()
+      frameMetrics?.decoded.push({time: performance.now()})
     } catch (error) {
       URL.revokeObjectURL(url)
       throw error
@@ -179,6 +163,7 @@
   async function nextFrame() {
     if (busy || !pageActive || document.hidden) return
     busy = true
+    if (frameMetrics) frameMetrics.mode = 'poll'
     const started = performance.now()
     controller = new AbortController()
     const request = controller
@@ -187,7 +172,9 @@
     try {
       const response = await PokeSim.fetch('/frame.jpg', {cache: 'no-store', signal: request.signal})
       if (!response.ok) throw new Error('Frame unavailable')
-      if (await present(await response.blob(), request.signal) && pollFailed) {
+      const blob = await response.blob()
+      frameMetrics?.received.push({time: performance.now(), sequence: null})
+      if (await present(blob, request.signal) && pollFailed) {
         // Back after an outage, so the stream is worth another try.
         pollFailed = false
         streaming = canStream
@@ -216,20 +203,58 @@
     const request = controller
     let shown = 0
     let held = false
+    const started = performance.now()
+    if (streamDiagnostics) {
+      streamDiagnostics.result = 'Opening stream'
+      streamDiagnostics.contentType = ''
+      streamDiagnostics.firstByteMs = null
+      streamDiagnostics.firstFrameMs = null
+      streamDiagnostics.fallback = ''
+      streamDiagnostics.error = ''
+    }
     const grace = setTimeout(() => {
       held = true
+      if (streamDiagnostics) streamDiagnostics.fallback = `No complete frame within ${streamGrace}ms`
       request.abort()
     }, streamGrace)
     try {
-      const response = await PokeSim.fetch('/stream', {cache: 'no-store', signal: request.signal})
-      const boundary = parts.boundaryOf(response.headers?.get('content-type'))
+      const response = await PokeSim.fetch(debugFrameStream ? '/stream?debug-fps=1' : '/stream', {cache: 'no-store', signal: request.signal})
+      if (response.ok && frameMetrics) frameMetrics.mode = 'stream'
+      const contentType = response.headers?.get('content-type') || ''
+      if (streamDiagnostics) {
+        streamDiagnostics.contentType = contentType || 'Missing Content-Type'
+        streamDiagnostics.result = `HTTP ${response.status ?? (response.ok ? 200 : 'error')}`
+      }
+      const boundary = parts.boundaryOf(contentType)
       const reader = response.ok && boundary ? response.body?.getReader() : null
-      if (!reader) throw new Error('Stream unavailable')
+      if (!response.ok) throw new Error(`Stream request returned HTTP ${response.status ?? 'unknown'}`)
+      if (!boundary) throw new Error('Response is missing the multipart boundary')
+      if (!reader) throw new Error('Response has no readable stream body')
       const split = parts.createPartReader(boundary)
       while (true) {
         const {done, value} = await reader.read()
         if (done) break
+        if (streamDiagnostics && streamDiagnostics.firstByteMs === null) {
+          streamDiagnostics.firstByteMs = Math.round(performance.now() - started)
+        }
         const frames = split.push(value)
+        if (frames.length && streamDiagnostics && streamDiagnostics.firstFrameMs === null) {
+          streamDiagnostics.firstFrameMs = Math.round(performance.now() - started)
+          streamDiagnostics.result = `First frame at ${streamDiagnostics.firstFrameMs}ms`
+        }
+        for (const frame of frames) {
+          const sequence = Number(frame.headers?.['x-pokesim-frame-seq']) || null
+          const brokerTime = Number(frame.headers?.['x-pokesim-broker-time']) || null
+          frameMetrics?.received.push({time: performance.now(), sequence})
+          if (sequence !== null && frameMetrics) frameMetrics.lastSequence = sequence
+          if (brokerTime !== null && frameMetrics) {
+            if (frameMetrics.lastBrokerTime !== null && brokerTime > frameMetrics.lastBrokerTime) {
+              frameMetrics.broker.push({time: performance.now(), value: 1 / (brokerTime - frameMetrics.lastBrokerTime)})
+            }
+            frameMetrics.lastBrokerTime = brokerTime
+            frameMetrics.brokerSequence = Number(frame.headers?.['x-pokesim-broker-seq']) || null
+          }
+        }
         // Frames shown at once only need the newest. Frames held for cached sound all keep their turn.
         for (const frame of delay() > 0 ? frames : frames.slice(-1)) {
           try {
@@ -242,7 +267,10 @@
         }
       }
     } catch (error) {
-      // Polling takes over below, or the stream opens again.
+      if (streamDiagnostics && !request.signal.aborted) {
+        streamDiagnostics.error = String(error?.message || error).slice(0, 100)
+        streamDiagnostics.result = 'Stream failed'
+      }
     } finally {
       clearTimeout(grace)
       controller = undefined
@@ -252,9 +280,13 @@
     if (!pageActive || document.hidden || (request.signal.aborted && !held)) return
     if (!shown) {
       // Nothing came through. Poll as before. A held stream will not do better on a retry.
+      if (streamDiagnostics && !streamDiagnostics.fallback && !streamDiagnostics.error) {
+        streamDiagnostics.fallback = 'Stream ended before a usable frame arrived'
+      }
       streaming = false
       connect()
     } else {
+      if (streamDiagnostics) streamDiagnostics.result = `Connected · first frame ${streamDiagnostics.firstFrameMs ?? '?'}ms`
       timer = setTimeout(connect, frameInterval)
     }
   }
