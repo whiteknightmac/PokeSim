@@ -95,6 +95,7 @@
   const delay = () => (queue && window.PokeSimAudioSync?.delay()) || 0
 
   function show(url) {
+    frameMetrics?.displayed.push({time: performance.now()})
     const previousUrl = displayedUrl
     screen.src = url
     displayedUrl = url
@@ -118,12 +119,15 @@
 
   // Decode a frame before it replaces the picture, then show it now or when cached sound reaches
   // it. Returns whether the frame was kept. A frame that cannot be decoded throws.
+  const frameMetrics = window.PokeSimFrameMetrics
+
   async function present(blob, signal) {
     const url = URL.createObjectURL(blob)
     try {
       const candidate = new Image()
       candidate.src = url
       await candidate.decode()
+      frameMetrics?.decoded.push({time: performance.now()})
     } catch (error) {
       URL.revokeObjectURL(url)
       throw error
@@ -147,6 +151,7 @@
   async function nextFrame() {
     if (busy || !pageActive || document.hidden) return
     busy = true
+    if (frameMetrics) frameMetrics.mode = 'poll'
     const started = performance.now()
     controller = new AbortController()
     const request = controller
@@ -190,6 +195,7 @@
     }, streamGrace)
     try {
       const response = await PokeSim.fetch('/stream', {cache: 'no-store', signal: request.signal})
+      if (response.ok && frameMetrics) frameMetrics.mode = 'stream'
       const boundary = parts.boundaryOf(response.headers?.get('content-type'))
       const reader = response.ok && boundary ? response.body?.getReader() : null
       if (!reader) throw new Error('Stream unavailable')
@@ -198,6 +204,7 @@
         const {done, value} = await reader.read()
         if (done) break
         const frames = split.push(value)
+        for (const frame of frames) frameMetrics?.received.push({time: performance.now(), sequence: Number(frame.headers?.['x-pokesim-frame-seq']) || null})
         // Frames shown at once only need the newest. Frames held for cached sound all keep their turn.
         for (const frame of delay() > 0 ? frames : frames.slice(-1)) {
           try {
