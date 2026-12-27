@@ -169,6 +169,6 @@ def test_gen2_live_frame_uses_fast_lossless_png_encoding(monkeypatch):
     frame = emu._frame_png()
 
     assert calls['compress_level'] == 1
-    assert frame.startswith(b'\\x89PNG\\r\\n\\x1a\\n')
+    assert frame.startswith(b'\x89PNG\r\n\x1a\n')
     assert emu.still_image == frame
 
