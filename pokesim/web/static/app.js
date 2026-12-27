@@ -435,6 +435,7 @@ async function refreshState() {
     const earned = game.badges || []
     set('#badge-count', 'textContent', `${earned.length} / ${game.badge_total || 8}`)
     const badgeNames = game.generation === 2 ? ['Zephyr', 'Hive', 'Plain', 'Fog', 'Mineral', 'Storm', 'Glacier', 'Rising', ...BADGES] : BADGES
+    $('#badges')?.classList.toggle('is-gen2', game.generation === 2)
     const leaderNames = game.generation === 2 ? ['Falkner', 'Bugsy', 'Whitney', 'Morty', 'Jasmine', 'Chuck', 'Pryce', 'Clair', 'Brock', 'Misty', 'Lt. Surge', 'Erika', 'Janine', 'Sabrina', 'Blaine', 'Blue'] : LEADERS
     set('#badges', 'innerHTML', badgeNames.map((badge, i) => {
       const hasBadge = earned.includes(badge)
