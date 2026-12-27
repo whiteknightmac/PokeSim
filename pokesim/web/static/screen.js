@@ -38,39 +38,7 @@
     // Avoid reprocessing the same decoded frame and keep the work bounded.
     if (maskSource === screen.src) return
     maskSource = screen.src
-    try {
-      maskContext.clearRect(0, 0, 160, 144)
-      maskContext.drawImage(screen, 0, 0, 160, 144)
-      const {data} = maskContext.getImageData(0, 0, 160, 144)
-      const luminance = new Uint8Array(160 * 144)
-      for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
-        luminance[i] = Math.round(data[p] * .2126 + data[p + 1] * .7152 + data[p + 2] * .0722)
-      }
-      maskContext.clearRect(0, 0, 160, 144)
-      // A native LCD cell gets a stronger boundary when its neighbourhood
-      // contains an edge. Smoothly ramp the line strength to avoid harsh specks.
-      for (let y = 0; y < 144; y++) {
-        for (let x = 0; x < 160; x++) {
-          const i = y * 160 + x
-          const here = luminance[i]
-          const left = x ? luminance[i - 1] : here
-          const right = x < 159 ? luminance[i + 1] : here
-          const above = y ? luminance[i - 160] : here
-          const below = y < 143 ? luminance[i + 160] : here
-          const edge = Math.max(Math.abs(here - left), Math.abs(here - right),
-            Math.abs(here - above), Math.abs(here - below))
-          // Darker DMG shades also count as active cells, so solid sprite fills
-          // retain their lattice even when their interior has no local edge.
-          const tone = Math.max(0, (235 - here) / 220 * .22)
-          const strength = Math.max(0, Math.min(.34, Math.max((edge - 7) / 95, tone)))
-          if (strength < .012) continue
-          maskContext.fillStyle = 'rgba(25,42,22,' + strength.toFixed(3) + ')'
-          // Fine top/left cell seams; each native pixel remains a square.
-          maskContext.fillRect(x, y, 1, .42)
-          maskContext.fillRect(x, y, .42, 1)
-        }
-      }
-    } catch (error) {
+    if (!window.PokeSimDmgMask?.render(screen, maskContext)) {
       // Tainted/unsupported canvas: leave the original CSS texture in place.
       lcdImage.classList.remove('lcd-mask-active')
       maskCanvas.remove()
