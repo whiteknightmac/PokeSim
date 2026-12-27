@@ -1817,3 +1817,21 @@ body[data-page="index"] .game-card .lcd-image > canvas {
 body[data-page="index"] .game-card.lcd-mask-active .lcd-image > canvas {
   display: block;
 }
+
+
+/* Matt Akins' Pixel Transparency-inspired backing pass.
+   Keep the existing GBC LCD cell lattice and glass reflection above the
+   processed 160x144 image; only the underlying bright-pixel treatment changes. */
+body[data-page="index"] .game-card.gbc-transparency-active .lcd-image img {
+  opacity: 0;
+}
+body[data-page="index"] .game-card .lcd-image > canvas.gbc-pixel-transparency {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
