@@ -38,6 +38,10 @@
     '<div>Worker-to-browser gap <b data-metric="gap">-</b> frames</div>' +
     '<div>Last worker frame <b data-metric="age">-</b> ms ago</div>' +
     '<div>DMG mask avg <b data-metric="mask">-</b> ms</div>' +
+    '<div>Emulator tick avg <b data-metric="tick">-</b> ms</div>' +
+    '<div>Frame encode avg <b data-metric="encode">-</b> ms</div>' +
+    '<div>Snapshot avg <b data-metric="observe">-</b> ms</div>' +
+    '<div>Frame pacing avg <b data-metric="pace">-</b> ms</div>' +
     '<div>Long tasks <b data-metric="tasks">-</b> / 2s</div>' +
     '<div style="margin-top:5px;color:#aab5a5;font-size:10px">Rolling 2-second window · ?debug-fps=1</div>'
   document.body.append(panel)
@@ -87,6 +91,12 @@
       previousWorker = {time, sequence: data.frame_seq}
       const target = panel.querySelector('[data-metric="sequence"]')
       if (target) target.textContent = String(data.frame_seq)
+      const timing = data.timing_avg_ms || {}
+      for (const [name, key] of [['tick', 'emulator_tick'], ['encode', 'frame_encode_publish'],
+        ['observe', 'snapshot_observe'], ['pace', 'frame_pacing']]) {
+        const metric = panel.querySelector('[data-metric="' + name + '"]')
+        if (metric) metric.textContent = Number(timing[key] || 0).toFixed(2)
+      }
     } catch (error) {
       previousWorker = null
       const target = panel.querySelector('[data-metric="worker"]')
