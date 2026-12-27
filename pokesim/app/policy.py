@@ -49,7 +49,7 @@ GAME_POSTS = {
     'api/export-save': 'adventure.own',
 }
 GAME_PATTERNS = re.compile(r'(?:api/events|events)/[0-9]+|(?:sprites|sprites/shiny|shots|item-artwork)/[0-9]+\.png'
-                           r'|static/[A-Za-z0-9_.-]+|static/fonts/[A-Za-z0-9_.-]+')
+                           r'|badges/[0-9]+\.png|static/[A-Za-z0-9_.-]+|static/fonts/[A-Za-z0-9_.-]+')
 
 
 @dataclass

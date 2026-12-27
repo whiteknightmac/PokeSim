@@ -541,9 +541,26 @@ main.shell { flex: 1 0 auto; min-height: 100vh; padding-bottom: var(--s6); }
 .stat .micro { white-space: nowrap; }
 .stat .micro small { font-size: inherit; color: var(--ink-3); }
 
-/* Eight gym badges as eight tall lamps, exactly the height of a reading. */
-.badge-bank { display: flex; gap: var(--s1); height: 24px; }
-.badge-bank .lamp { width: 10px; height: 24px; }
+/* Original cartridge badge sprites, rendered as crisp pixel art. */
+.badge-bank { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.badge-bank .badge-sprite {
+  display: block;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  image-rendering: pixelated;
+  opacity: .42;
+  filter: grayscale(1) saturate(.35);
+  transition: filter .2s ease, opacity .2s ease;
+}
+.badge-bank .badge-sprite.is-earned {
+  opacity: 1;
+  filter: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-bank .badge-sprite { transition: none; }
+}
 
 /* ---- footer plate ------------------------------------------------------- */
 .plate-foot {
@@ -1340,8 +1357,9 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
   /* Badges span the top, so a fifth reading would sit alone in half a row. */
   #journey-progress .stat:last-child:nth-child(even) { grid-column: 1 / -1; }
   .stat .readout { font-size: var(--f-legend); }
-  .badge-bank { height: 16px; }
-  .badge-bank .lamp { flex: 1; max-width: 24px; height: 16px; }
+  .badge-bank { min-height: 36px; gap: 2px; }
+  .badge-bank .badge-sprite { flex-basis: 32px; width: 32px; height: 32px; }
+  .badge-bank.is-gen2 { display: grid; grid-template-columns: repeat(4, 32px); grid-auto-rows: 32px; gap: 3px; }
 
   .live-grid { gap: var(--s5); }
   /* The picture runs to the bezel's edges, so a 360px phone still gets a

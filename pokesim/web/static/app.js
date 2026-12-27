@@ -435,8 +435,13 @@ async function refreshState() {
     const earned = game.badges || []
     set('#badge-count', 'textContent', `${earned.length} / ${game.badge_total || 8}`)
     const badgeNames = game.generation === 2 ? ['Zephyr', 'Hive', 'Plain', 'Fog', 'Mineral', 'Storm', 'Glacier', 'Rising', ...BADGES] : BADGES
+    $('#badges')?.classList.toggle('is-gen2', game.generation === 2)
     const leaderNames = game.generation === 2 ? ['Falkner', 'Bugsy', 'Whitney', 'Morty', 'Jasmine', 'Chuck', 'Pryce', 'Clair', 'Brock', 'Misty', 'Lt. Surge', 'Erika', 'Janine', 'Sabrina', 'Blaine', 'Blue'] : LEADERS
-    set('#badges', 'innerHTML', badgeNames.map((badge, i) => `<i class="lamp"${earned.includes(badge) ? ' data-on="signal"' : ''} role="img" aria-label="${badge} Badge, ${earned.includes(badge) ? 'earned' : 'still ahead'}" title="${badge} Badge, ${leaderNames[i]}, ${earned.includes(badge) ? 'Earned' : 'Still ahead'}"></i>`).join(''))
+    set('#badges', 'innerHTML', badgeNames.map((badge, i) => {
+      const hasBadge = earned.includes(badge)
+      const title = `${badge} Badge, ${leaderNames[i]}, ${hasBadge ? 'Earned' : 'Still ahead'}`
+      return `<img class="badge-sprite${hasBadge ? ' is-earned' : ''}" src="${new URL(PokeSim.url('/badges/' + (i % 8) + '.png'), window.location.href).href}" alt="${badge} Badge, ${hasBadge ? 'earned' : 'still ahead'}" title="${title}" width="12" height="12">`
+    }).join(''))
     renderParty(game.party)
   } catch (_) {
     set('#status', 'textContent', 'Reconnecting…')
