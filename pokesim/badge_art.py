@@ -122,3 +122,38 @@ def badge_images(emu) -> tuple[bytes, ...]:
     except (OSError, TypeError, ValueError, IndexError):
         # Artwork is decorative: a missing or unreadable ROM must never stop the Live page.
         return ()
+
+
+
+def badge_status(emu) -> dict:
+    """Return safe diagnostics for the Live badge-art extraction pipeline."""
+    try:
+        rom_path = Path(getattr(emu, "rom", ""))
+        generation = getattr(emu, "generation", 1)
+        version = None
+        symbol_available = True
+        if generation == 2:
+            version = getattr(getattr(emu, "profile", None), "game", None) or getattr(
+                getattr(emu, "data", None), "game", None)
+            symbols = getattr(getattr(emu, "data", None), "symbols", {})
+            symbol = symbols.get("BadgeGFX") if isinstance(symbols, dict) else None
+            symbol_available = isinstance(symbol, (list, tuple)) and len(symbol) == 2
+        else:
+            try:
+                from .game_data import current_variant
+                version = current_variant()
+            except (ImportError, RuntimeError):
+                version = "red"
+            symbol_available = version in GEN1_BADGE_GFX
+        images = badge_images(emu)
+        return {
+            "generation": generation,
+            "game": version,
+            "rom_available": rom_path.is_file(),
+            "rom_size": rom_path.stat().st_size if rom_path.is_file() else 0,
+            "symbol_available": symbol_available,
+            "badge_count": len(images),
+            "badge_sizes": [len(image) for image in images],
+        }
+    except Exception as error:
+        return {"badge_count": 0, "error": type(error).__name__}
