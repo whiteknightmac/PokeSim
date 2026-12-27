@@ -43,6 +43,7 @@ class SimulationSettings:
     rom_path: str
     data_dir: str
     game_data_dir: str
+    assets_dir: str = ''
     public_url: str = 'http://127.0.0.1:8000'
     nicknames: bool = True
     nickname_prefixes: tuple[str, ...] = ()
@@ -102,6 +103,10 @@ class SimulationSettings:
             if not isinstance(value, str) or not Path(value).is_absolute():
                 raise ValueError(f'{name} must be an absolute path')
             object.__setattr__(self, name, str(Path(value).resolve()))
+        if self.assets_dir:
+            if not isinstance(self.assets_dir, str) or not Path(self.assets_dir).is_absolute():
+                raise ValueError('assets_dir must be an absolute path')
+            object.__setattr__(self, 'assets_dir', str(Path(self.assets_dir).resolve()))
         if not Path(self.rom_path).is_file() or Path(self.rom_path).stat().st_size == 0:
             raise ValueError('rom_path must point to a nonempty ROM file')
         if self.policy not in {'strategic', 'smart_random', 'guided_random'}:
