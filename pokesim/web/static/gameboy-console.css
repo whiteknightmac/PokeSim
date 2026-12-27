@@ -895,3 +895,122 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .lcd-image::after {
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+/* Fullscreen scaling for the wrapped LCD image.
+   The wrapper was introduced so the TFT/DMG shader follows the game pixels
+   rather than the unused screen surround. Give it an explicit fullscreen
+   size; otherwise its inline-block shrink-to-fit width leaves the stream at
+   its native dimensions when the screen well enters fullscreen. */
+body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image {
+  display: grid;
+  place-items: center;
+  width: min(100cqi, 111.111cqb);
+  aspect-ratio: 10 / 9;
+  max-width: 100%;
+  max-height: 100%;
+  line-height: 0;
+}
+body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+@supports (width: round(down, 1px, 1px)) {
+  body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image {
+    width: min(round(down, 100cqi, 160px), round(down, 100cqb * 10 / 9, 160px));
+  }
+}
+
+/* In fullscreen the well's own glass overlay is suppressed so it cannot
+   tint the surround. Reapply the DMG pixel-cell treatment to the image
+   wrapper, just as the GBC reflective TFT treatment is, keeping the shader
+   attached to the actual game picture. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* Fullscreen DMG image shader.
+   The fullscreen well disables its normal ::before glass layer. Apply the
+   DMG palette conversion directly to the wrapped stream and restore the
+   olive LCD pixel veil on the wrapper itself, so fullscreen has the same
+   green monochrome appearance as the normal Live panel. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.16) brightness(.94) !important;
+}
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.16) brightness(.94) !important;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}
+
+
+/* Fullscreen LCD pixel registration.
+   The live frame is the Game Boy's native 160x144 image. screen.js measures
+   its actual displayed dimensions and sets one CSS cell per source pixel,
+   so the lattice follows the image at every fullscreen size instead of
+   remaining a fixed 3px texture. */
+body[data-page="index"] .game-card .screen-well:fullscreen .lcd-image::after {
+  background-size:
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    auto,
+    auto;
+}
+body[data-page="index"] .game-card.lcd-gbc .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-pikachu-edition .screen-well:fullscreen .lcd-image::after {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(24,33,26,.25) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(24,33,26,.21) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    radial-gradient(circle, rgba(34,43,35,.2) 0 .45px, transparent .8px),
+    linear-gradient(128deg, rgba(235,239,225,.09) 0%, rgba(223,228,215,.02) 18%, transparent 43% 72%, rgba(32,39,32,.06) 100%),
+    radial-gradient(ellipse at 50% 48%, transparent 59%, rgba(34,42,34,.09) 100%);
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size:
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    auto,
+    auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}

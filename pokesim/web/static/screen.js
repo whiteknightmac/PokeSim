@@ -8,6 +8,26 @@
   status.textContent = 'Connecting to game screen…'
   screen.parentElement.append(status)
 
+  // One LCD cell maps to one native Game Boy pixel (160x144). Measure the
+  // rendered image, not the fullscreen viewport, so letterboxing and aspect
+  // ratio constraints cannot stretch the grid out of registration.
+  const lcdImage = screen.parentElement
+  function updateLcdPixelGrid() {
+    if (!screen.naturalWidth || !screen.naturalHeight) return
+    const bounds = screen.getBoundingClientRect()
+    if (!bounds.width || !bounds.height) return
+    lcdImage.style.setProperty('--lcd-pixel-x', `${bounds.width / screen.naturalWidth}px`)
+    lcdImage.style.setProperty('--lcd-pixel-y', `${bounds.height / screen.naturalHeight}px`)
+  }
+  const lcdResizeObserver = typeof ResizeObserver === 'function'
+    ? new ResizeObserver(updateLcdPixelGrid)
+    : null
+  lcdResizeObserver?.observe(screen)
+  lcdResizeObserver?.observe(lcdImage)
+  screen.addEventListener('load', updateLcdPixelGrid)
+  document.addEventListener('fullscreenchange', () => requestAnimationFrame(updateLcdPixelGrid))
+  window.addEventListener('resize', updateLcdPixelGrid)
+
   const frameInterval = 100
   // A stream that shows no frame this soon is being held back on the way, usually by a proxy
   // that buffers it. The page then polls for frames instead.
