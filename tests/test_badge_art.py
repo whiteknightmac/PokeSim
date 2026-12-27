@@ -38,7 +38,7 @@ def test_gen1_badges_are_read_from_interleaved_face_badge_tiles():
 
 
 def test_gen2_badges_are_read_from_cartridge_symbol_address():
-    rom = bytearray(0x20000)
+    rom = bytearray(0x30000)
     graphics = _rom_offset(9, 0x622F)
     for index in range(8):
         start = graphics + index * 4 * TILE_BYTES
