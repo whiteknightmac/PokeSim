@@ -225,7 +225,7 @@
       }
       const boundary = parts.boundaryOf(contentType)
       const reader = response.ok && boundary ? response.body?.getReader() : null
-      if (!response.ok) throw new Error(`Stream request returned HTTP ${response.status}`)
+      if (!response.ok) throw new Error(`Stream request returned HTTP ${response.status ?? 'unknown'}`)
       if (!boundary) throw new Error('Response is missing the multipart boundary')
       if (!reader) throw new Error('Response has no readable stream body')
       const split = parts.createPartReader(boundary)
