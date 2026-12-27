@@ -17,12 +17,11 @@
   // image, so analyse a tiny 160x144 copy rather than touching emulator state.
   // Flat regions get almost no grid; strong local contrast brings the cell
   // boundaries back around artwork, text and sprites.
-  const dmgCard = screen.closest('.game-card.lcd-dmg, .game-card.lcd-dmg-monochrome')
+  const liveCard = screen.closest('.game-card')
   let maskCanvas
   let maskContext
   let maskSource
-  let maskFrame = 0
-  if (dmgCard && typeof document.createElement('canvas').getContext === 'function') {
+  if (liveCard && typeof document.createElement('canvas').getContext === 'function') {
     maskCanvas = document.createElement('canvas')
     maskCanvas.width = 160
     maskCanvas.height = 144
@@ -68,7 +67,6 @@
           maskContext.fillRect(x, y, .42, 1)
         }
       }
-      maskFrame++
     } catch (error) {
       // Tainted/unsupported canvas: leave the original CSS texture in place.
       lcdImage.classList.remove('lcd-mask-active')
@@ -77,6 +75,17 @@
     }
   }
   screen.addEventListener('load', updateDmgPixelMask)
+  // The cartridge/palette class is applied later by app.js after its first
+  // state request, so watch the existing card rather than guessing at startup.
+  if (liveCard && maskContext && typeof MutationObserver === 'function') {
+    const maskClassObserver = new MutationObserver(() => {
+      const enabled = liveCard.classList.contains('lcd-dmg') ||
+        liveCard.classList.contains('lcd-dmg-monochrome')
+      liveCard.classList.toggle('lcd-mask-active', enabled)
+      if (enabled) updateDmgPixelMask()
+    })
+    maskClassObserver.observe(liveCard, {attributes: true, attributeFilter: ['class']})
+  }
   function updateLcdPixelGrid() {
     if (!screen.naturalWidth || !screen.naturalHeight) return
     const bounds = screen.getBoundingClientRect()
