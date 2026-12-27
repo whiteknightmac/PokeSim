@@ -659,6 +659,17 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
                 return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
         return sprite(dex)
 
+    @app.get("/sprites/yellow/{dex}.png")
+    def yellow_sprite(dex: int):
+        """Serve the Yellow cartridge's own ROM-extracted portrait, not the Red/Blue artwork."""
+        if not 1 <= dex <= 151:
+            raise HTTPException(404)
+        root = (store.dir / "sprites" / "yellow").resolve()
+        path = (root / f"{dex}.png").resolve()
+        if path.parent != root or not path.is_file():
+            raise HTTPException(404)
+        return FileResponse(path, media_type="image/png", headers={"Cache-Control": "private, no-cache"})
+
     @app.get("/sprites/{dex}.png")
     def sprite(dex: int):
         if not 1 <= dex <= (251 if gen2 else 151):
