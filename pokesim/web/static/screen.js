@@ -78,6 +78,16 @@
     }
   }
   screen.addEventListener('load', updateDmgPixelMask)
+
+  // Run the GBC backing-material pass on each decoded Live frame. The class
+  // observer catches the cartridge/palette selection applied by app.js later.
+  const updateGbcTransparency = () => window.PokeSimGbcTransparency?.apply(screen)
+  screen.addEventListener('load', updateGbcTransparency)
+  if (liveCard && typeof MutationObserver === 'function') {
+    const gbcClassObserver = new MutationObserver(updateGbcTransparency)
+    gbcClassObserver.observe(liveCard, {attributes: true, attributeFilter: ['class']})
+    updateGbcTransparency()
+  }
   // The cartridge/palette class is applied later by app.js after its first
   // state request, so watch the existing card rather than guessing at startup.
   if (liveCard && maskContext && typeof MutationObserver === 'function') {
