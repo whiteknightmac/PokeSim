@@ -807,8 +807,7 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .pikachu-bezel-sprite img
   height: 100%;
   object-fit: contain;
   image-rendering: pixelated;
-  filter: sepia(1) saturate(4) hue-rotate(350deg)
-    drop-shadow(0 1px 0 rgba(255,255,255,.58)) drop-shadow(0 2px 1px rgba(75,54,12,.28));
+  filter: sepia(1) saturate(4) hue-rotate(350deg);
 }
 @media (max-width: 640px) {
   body[data-page="index"] .game-card.lcd-pikachu-edition .pikachu-bezel-sprite {
