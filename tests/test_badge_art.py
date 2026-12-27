@@ -42,7 +42,7 @@ def test_gen2_badges_are_read_from_cartridge_symbol_address():
     graphics = _rom_offset(9, 0x622F)
     for index in range(8):
         start = graphics + index * 4 * TILE_BYTES
-        rom[start:start + 4 * TILE_BYTES] = badge_tiles(index)
+        rom[start:start + 4 * TILE_BYTES] = badge_tiles()
     raw = bytes(rom)
 
     sprites = _extract_cached(sha1(raw).hexdigest(), "gold", raw, (9, 0x622F))
