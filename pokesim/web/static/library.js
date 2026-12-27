@@ -383,10 +383,6 @@
       if (previous) previous.outerHTML = markup
       else container.insertAdjacentHTML('beforeend', markup)
       if (picture) container.querySelector(`[data-adventure-id="${game.id}"] .card-screen img`)?.replaceWith(picture)
-      const currentPicture = container.querySelector(`[data-adventure-id="${game.id}"] .card-screen img`)
-      if (currentPicture?.complete && currentPicture.naturalWidth) {
-        applyDmgAdventureMask(currentPicture)
-      }
       if (control) {
         // A Start key that went away once running, or a key now disabled, hands focus to the main key or the name.
         const redrawn = container.querySelector(`[data-adventure-id="${game.id}"]`)
@@ -1450,12 +1446,7 @@
       next.removeAttribute('loading')
       // A new address each time, so the browser fetches the frame instead of reusing the last one.
       next.src = `${picture.src.replace(/\?.*$/, '')}?at=${Date.now()}`
-      next.decode().then(() => {
-        if (picture.isConnected) {
-          picture.replaceWith(next)
-          applyDmgAdventureMask(next)
-        }
-      }, () => {})
+      next.decode().then(() => { if (picture.isConnected) { picture.replaceWith(next); applyDmgAdventureMask(next) } }, () => {})
         .finally(() => framing.delete(picture))
     })
   }
