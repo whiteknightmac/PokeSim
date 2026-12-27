@@ -1714,15 +1714,15 @@ body[data-page="index"] .game-card.lcd-dmg .screen-well img,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img,
 body[data-page="index"] .game-card.lcd-dmg .lcd-image img,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image img {
-  filter: grayscale(1) sepia(.74) hue-rotate(34deg) saturate(.82)
-    contrast(.92) brightness(.9) blur(.28px) !important;
+  filter: grayscale(1) sepia(.78) hue-rotate(34deg) saturate(.9)
+    contrast(1.08) brightness(.88) blur(.08px) !important;
 }
 
 /* Normal view: low-contrast square LCD cells, a deeper olive wash, and a
    soft reflective veil. The fine grid is intentionally barely visible. */
 body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
-  background-color: #879568 !important;
+  background-color: #75864f !important;
   background-image:
     linear-gradient(135deg, rgba(214,222,177,.13), transparent 30% 68%, rgba(24,39,19,.11)),
     radial-gradient(ellipse at 50% 50%, transparent 54%, rgba(23,36,19,.2)) !important;
@@ -1736,12 +1736,12 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::after {
   z-index: 2;
   inset: 0;
   background:
-    repeating-linear-gradient(90deg, rgba(31,46,24,.045) 0 1px, transparent 1px 3px),
-    repeating-linear-gradient(0deg, rgba(31,46,24,.04) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(31,46,24,.11) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(31,46,24,.095) 0 1px, transparent 1px 3px),
     linear-gradient(132deg, rgba(218,226,184,.17), transparent 28% 68%, rgba(26,40,21,.1)),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.16));
   background-size: 3px 3px, 3px 3px, auto, auto;
-  opacity: .62;
+  opacity: .78;
   mix-blend-mode: soft-light;
   pointer-events: none;
 }
@@ -1750,15 +1750,15 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::after {
    softer contrast and olive reflection as the normal Live presentation. */
 body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image img,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image img {
-  filter: grayscale(1) sepia(.74) hue-rotate(34deg) saturate(.82)
-    contrast(.92) brightness(.9) blur(.28px) !important;
+  filter: grayscale(1) sepia(.78) hue-rotate(34deg) saturate(.9)
+    contrast(1.08) brightness(.88) blur(.08px) !important;
 }
 body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
-  background-color: #879568;
+  background-color: #75864f;
   background-image:
-    repeating-linear-gradient(90deg, rgba(31,46,24,.045) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
-    repeating-linear-gradient(0deg, rgba(31,46,24,.04) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    repeating-linear-gradient(90deg, rgba(31,46,24,.11) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(31,46,24,.095) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
     linear-gradient(132deg, rgba(218,226,184,.17), transparent 28% 68%, rgba(26,40,21,.1)),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.16));
   background-size:
@@ -1766,6 +1766,6 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .l
     var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
     auto,
     auto;
-  opacity: .62;
+  opacity: .78;
   mix-blend-mode: soft-light;
 }
