@@ -440,7 +440,7 @@ async function refreshState() {
     set('#badges', 'innerHTML', badgeNames.map((badge, i) => {
       const hasBadge = earned.includes(badge)
       const title = `${badge} Badge, ${leaderNames[i]}, ${hasBadge ? 'Earned' : 'Still ahead'}`
-      return `<img class="badge-sprite${hasBadge ? ' is-earned' : ''}" src="${PokeSim.url('/badges/' + (i % 8) + '.png')}" alt="${badge} Badge, ${hasBadge ? 'earned' : 'still ahead'}" title="${title}" width="12" height="12">`
+      return `<img class="badge-sprite${hasBadge ? ' is-earned' : ''}" src="${new URL(PokeSim.url('/badges/' + (i % 8) + '.png'), window.location.href).href}" alt="${badge} Badge, ${hasBadge ? 'earned' : 'still ahead'}" title="${title}" width="12" height="12">`
     }).join(''))
     renderParty(game.party)
   } catch (_) {
