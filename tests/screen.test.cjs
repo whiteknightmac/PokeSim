@@ -227,6 +227,7 @@ test('one stream request shows every frame and skips to the newest of a burst', 
   const view = viewer([], undefined, {PokeSimFrameMetrics: diagnostics}, [stream])
   await flush()
   assert.equal(view.streamRequests(), 1)
+  assert.match(diagnostics.streamDiagnostics.support, /ReadableStream yes/)
   stream.send('first')
   await flush()
   assert.equal(view.shown(), 'first')
