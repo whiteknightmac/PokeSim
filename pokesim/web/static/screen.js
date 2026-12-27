@@ -205,7 +205,11 @@
         const {done, value} = await reader.read()
         if (done) break
         const frames = split.push(value)
-        for (const frame of frames) frameMetrics?.received.push({time: performance.now(), sequence: Number(frame.headers?.['x-pokesim-frame-seq']) || null})
+        for (const frame of frames) {
+          const sequence = Number(frame.headers?.['x-pokesim-frame-seq']) || null
+          frameMetrics?.received.push({time: performance.now(), sequence})
+          if (sequence !== null && frameMetrics) frameMetrics.lastSequence = sequence
+        }
         // Frames shown at once only need the newest. Frames held for cached sound all keep their turn.
         for (const frame of delay() > 0 ? frames : frames.slice(-1)) {
           try {
