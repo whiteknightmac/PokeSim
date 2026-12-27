@@ -896,11 +896,8 @@
 }
 .library .adventure-card.handheld-dmg .card-screen .lcd-image::before,
 .library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::before {
-  background-color: #8fa66a;
-  background-image:
-    radial-gradient(ellipse at 50% 45%, rgba(184,205,119,.16), transparent 72%),
-    linear-gradient(132deg, rgba(255,255,255,.10), transparent 25% 70%, rgba(31,48,25,.14)),
-    radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(25,42,22,.27));
+  /* Exact same flat phosphor layer as Live: keep reflection separate. */
+  background: #8fa66a;
   opacity: .78;
   mix-blend-mode: multiply;
 }
