@@ -120,6 +120,16 @@
   // Decode a frame before it replaces the picture, then show it now or when cached sound reaches
   // it. Returns whether the frame was kept. A frame that cannot be decoded throws.
   const frameMetrics = window.PokeSimFrameMetrics
+  const streamDiagnostics = frameMetrics?.streamDiagnostics || null
+  const streamSupport = [
+    ['ReadableStream', typeof ReadableStream === 'function'],
+    ['Blob', typeof Blob === 'function'],
+    ['AbortController', typeof AbortController === 'function'],
+    ['Fetch', typeof PokeSim?.fetch === 'function'],
+  ]
+  if (streamDiagnostics) {
+    streamDiagnostics.support = streamSupport.map(([name, supported]) => `${name} ${supported ? 'yes' : 'no'}`).join(' · ')
+  }
 
   async function present(blob, signal) {
     const url = URL.createObjectURL(blob)
@@ -191,21 +201,45 @@
     const request = controller
     let shown = 0
     let held = false
+    const started = performance.now()
+    if (streamDiagnostics) {
+      streamDiagnostics.result = 'Opening stream'
+      streamDiagnostics.contentType = ''
+      streamDiagnostics.firstByteMs = null
+      streamDiagnostics.firstFrameMs = null
+      streamDiagnostics.fallback = ''
+      streamDiagnostics.error = ''
+    }
     const grace = setTimeout(() => {
       held = true
+      if (streamDiagnostics) streamDiagnostics.fallback = `No complete frame within ${streamGrace}ms`
       request.abort()
     }, streamGrace)
     try {
       const response = await PokeSim.fetch(debugFrameStream ? '/stream?debug-fps=1' : '/stream', {cache: 'no-store', signal: request.signal})
       if (response.ok && frameMetrics) frameMetrics.mode = 'stream'
-      const boundary = parts.boundaryOf(response.headers?.get('content-type'))
+      const contentType = response.headers?.get('content-type') || ''
+      if (streamDiagnostics) {
+        streamDiagnostics.contentType = contentType || 'Missing Content-Type'
+        streamDiagnostics.result = `HTTP ${response.status ?? (response.ok ? 200 : 'error')}`
+      }
+      const boundary = parts.boundaryOf(contentType)
       const reader = response.ok && boundary ? response.body?.getReader() : null
-      if (!reader) throw new Error('Stream unavailable')
+      if (!response.ok) throw new Error(`Stream request returned HTTP ${response.status}`)
+      if (!boundary) throw new Error('Response is missing the multipart boundary')
+      if (!reader) throw new Error('Response has no readable stream body')
       const split = parts.createPartReader(boundary)
       while (true) {
         const {done, value} = await reader.read()
         if (done) break
+        if (streamDiagnostics && streamDiagnostics.firstByteMs === null) {
+          streamDiagnostics.firstByteMs = Math.round(performance.now() - started)
+        }
         const frames = split.push(value)
+        if (frames.length && streamDiagnostics && streamDiagnostics.firstFrameMs === null) {
+          streamDiagnostics.firstFrameMs = Math.round(performance.now() - started)
+          streamDiagnostics.result = `First frame at ${streamDiagnostics.firstFrameMs}ms`
+        }
         for (const frame of frames) {
           const sequence = Number(frame.headers?.['x-pokesim-frame-seq']) || null
           const brokerTime = Number(frame.headers?.['x-pokesim-broker-time']) || null
@@ -231,7 +265,10 @@
         }
       }
     } catch (error) {
-      // Polling takes over below, or the stream opens again.
+      if (streamDiagnostics && !request.signal.aborted) {
+        streamDiagnostics.error = String(error?.message || error).slice(0, 100)
+        streamDiagnostics.result = 'Stream failed'
+      }
     } finally {
       clearTimeout(grace)
       controller = undefined
@@ -241,9 +278,13 @@
     if (!pageActive || document.hidden || (request.signal.aborted && !held)) return
     if (!shown) {
       // Nothing came through. Poll as before. A held stream will not do better on a retry.
+      if (streamDiagnostics && !streamDiagnostics.fallback && !streamDiagnostics.error) {
+        streamDiagnostics.fallback = 'Stream ended before a usable frame arrived'
+      }
       streaming = false
       connect()
     } else {
+      if (streamDiagnostics) streamDiagnostics.result = `Connected · first frame ${streamDiagnostics.firstFrameMs ?? '?'}ms`
       timer = setTimeout(connect, frameInterval)
     }
   }
