@@ -269,6 +269,7 @@ class Supervisor:
                     'rom_path': str(self.assets.rom_path(adventure['rom_id'])),
                     'data_dir': str(self.registry.root / 'adventures' / aid),
                     'game_data_dir': str(self.assets.game_data_dir),
+                    'assets_dir': str(self.assets.root),
                     'public_url': self.public_url + f'/games/{aid}'}
         settings.pop('auto_start', None)
         return settings
