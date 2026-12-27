@@ -1593,3 +1593,23 @@ body[data-page="index"] .game-card .manual-controls .dpad button[data-b="down"] 
     height: 133px;
   }
 }
+
+/* DMG-01 action-button layout: B sits slightly higher and A lower,
+   creating the familiar diagonal pair. Relative positioning keeps the
+   two-column layout and all existing hit targets/input handlers intact. */
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+  position: relative;
+  top: -8px;
+}
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+  position: relative;
+  top: 8px;
+}
+@media (max-width: 480px) {
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+    top: -6px;
+  }
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+    top: 6px;
+  }
+}
