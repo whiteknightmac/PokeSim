@@ -8,7 +8,6 @@ from pathlib import Path
 
 from PIL import Image
 
-from .cartridges import identify
 
 # The Gen I addresses are from the matching pret symbol maps. Red and Blue share the
 # pokered layout; Yellow has its own graphics bank layout.
@@ -99,16 +98,27 @@ def badge_images(emu) -> tuple[bytes, ...]:
         if not rom_path.is_file():
             return ()
         raw = rom_path.read_bytes()
-        cartridge = identify(raw)
-        if cartridge is None:
-            return ()
         symbol = None
-        if cartridge.generation == 2:
+        if getattr(emu, "generation", 1) == 2:
+            # Use the running Gen II profile, not a clean-ROM hash: randomized and
+            # patched adventures retain the same verified symbol map and graphics layout.
+            version = getattr(getattr(emu, "profile", None), "game", None) or getattr(
+                getattr(emu, "data", None), "game", None)
             symbol = getattr(getattr(emu, "data", None), "symbols", {}).get("BadgeGFX")
+            if version not in {"gold", "silver", "crystal"}:
+                return ()
             if not isinstance(symbol, (list, tuple)) or len(symbol) != 2:
                 return ()
             symbol = (int(symbol[0]), int(symbol[1]))
-        return _extract_cached(cartridge.sha1, cartridge.version, raw, symbol)
+        else:
+            # Red and Blue share the pokered graphics layout; Yellow has its own.
+            # The selected game-data variant is already established by the emulator.
+            try:
+                from .game_data import current_variant
+                version = current_variant()
+            except (ImportError, RuntimeError):
+                version = "red"
+        return _extract_cached(hashlib.sha1(raw).hexdigest(), version, raw, symbol)
     except (OSError, TypeError, ValueError, IndexError):
         # Artwork is decorative: a missing or unreadable ROM must never stop the Live page.
         return ()
