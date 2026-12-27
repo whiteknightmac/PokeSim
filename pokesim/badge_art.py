@@ -94,17 +94,21 @@ def _extract_cached(sha1: str, version: str, raw: bytes, gen2_offset: tuple[int,
 
 def badge_images(emu) -> tuple[bytes, ...]:
     """Return the eight ROM-derived badge sprites for the active supported cartridge."""
-    rom_path = Path(getattr(emu, "rom", ""))
-    if not rom_path.is_file():
-        return ()
-    raw = rom_path.read_bytes()
-    cartridge = identify(raw)
-    if cartridge is None:
-        return ()
-    symbol = None
-    if cartridge.generation == 2:
-        symbol = getattr(getattr(emu, "data", None), "symbols", {}).get("BadgeGFX")
-        if not isinstance(symbol, (list, tuple)) or len(symbol) != 2:
+    try:
+        rom_path = Path(getattr(emu, "rom", ""))
+        if not rom_path.is_file():
             return ()
-        symbol = (int(symbol[0]), int(symbol[1]))
-    return _extract_cached(cartridge.sha1, cartridge.version, raw, symbol)
+        raw = rom_path.read_bytes()
+        cartridge = identify(raw)
+        if cartridge is None:
+            return ()
+        symbol = None
+        if cartridge.generation == 2:
+            symbol = getattr(getattr(emu, "data", None), "symbols", {}).get("BadgeGFX")
+            if not isinstance(symbol, (list, tuple)) or len(symbol) != 2:
+                return ()
+            symbol = (int(symbol[0]), int(symbol[1]))
+        return _extract_cached(cartridge.sha1, cartridge.version, raw, symbol)
+    except (OSError, TypeError, ValueError, IndexError):
+        # Artwork is decorative: a missing or unreadable ROM must never stop the Live page.
+        return ()
