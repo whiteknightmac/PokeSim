@@ -507,12 +507,11 @@ async function refreshEvents(append = false) {
     const restart = !append && (!eventRows.length || rows.length === EVENT_PAGE && rows.at(-1).id > eventRows[0].id)
     if (append) {
       const known = new Set(eventRows.map((row) => row.id))
-      for (const row of rows) {
-        if (!known.has(row.id)) {
-          eventRows.push(row)
-          known.add(row.id)
-        }
-      }
+      eventRows = [...eventRows, ...rows.filter((row) => {
+        if (known.has(row.id)) return false
+        known.add(row.id)
+        return true
+      })]
     } else if (restart) eventRows = rows
     else {
       // New entries push the oldest out, so an open tab holds only what its viewer loaded.
