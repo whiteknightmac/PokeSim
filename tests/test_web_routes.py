@@ -55,7 +55,9 @@ def app(tmp_path, **kwargs):
                'shot': '42.png', 'state': None}]
     store = SimpleNamespace(shots=shots, event=lambda _: events[0], events=lambda **_: events, get=lambda _: None,
                             trade_preferences=lambda: {}, _kept=lambda _reader, read: read(None))
-    emu = SimpleNamespace(status=lambda: {}, frame_seq=17, _last_publish=0.0,\n                          _watch_until=0.0, executed_frames=1024)\n    return create_app(emu, store, **kwargs)
+    emu = SimpleNamespace(status=lambda: {}, frame_seq=17, _last_publish=0.0,
+                          _watch_until=0.0, executed_frames=1024)
+    return create_app(emu, store, **kwargs)
 
 
 @pytest.mark.parametrize('path', ['/', '/pc', '/pokedex', '/journal', '/trading', '/events/42'])
