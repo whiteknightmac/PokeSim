@@ -945,3 +945,28 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .l
   mix-blend-mode: multiply;
   pointer-events: none;
 }
+
+/* Fullscreen DMG image shader.
+   The fullscreen well disables its normal ::before glass layer. Apply the
+   DMG palette conversion directly to the wrapped stream and restore the
+   olive LCD pixel veil on the wrapper itself, so fullscreen has the same
+   green monochrome appearance as the normal Live panel. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.16) brightness(.94) !important;
+}
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image img {
+  filter: grayscale(1) sepia(.62) hue-rotate(34deg) saturate(.78) contrast(1.16) brightness(.94) !important;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  background-color: #9ba982;
+  background-image:
+    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
+    linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
+  background-size: 3px 3px, auto, auto, auto, auto;
+  opacity: .86;
+  mix-blend-mode: multiply;
+}
