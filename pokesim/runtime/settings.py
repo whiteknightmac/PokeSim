@@ -43,7 +43,6 @@ class SimulationSettings:
     rom_path: str
     data_dir: str
     game_data_dir: str
-    assets_dir: str = ''
     public_url: str = 'http://127.0.0.1:8000'
     nicknames: bool = True
     nickname_prefixes: tuple[str, ...] = ()
@@ -88,6 +87,7 @@ class SimulationSettings:
     ntfy_token: str = ''
     ntfy_min_priority: int = 2
     ntfy_mute: tuple[str, ...] = ()
+    assets_dir: str = ''
 
     def __post_init__(self):
         from ..palettes import validate_palette
