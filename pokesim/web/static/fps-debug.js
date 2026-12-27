@@ -73,6 +73,7 @@
       if (!response.ok) throw new Error('Diagnostics unavailable')
       const data = await response.json()
       const time = now()
+      metrics.workerSequence = data.frame_seq
       if (previousWorker && time > previousWorker.time) {
         const delta = Math.max(0, data.frame_seq - previousWorker.sequence)
         samples.worker.push({time, value: delta * 1000 / (time - previousWorker.time)})
@@ -112,6 +113,8 @@
     set('decoded', rate(samples.decoded).toFixed(1))
     set('displayed', rate(samples.displayed).toFixed(1))
     set('mode', metrics.mode)
+    set('gap', metrics.lastSequence === null || metrics.workerSequence === null
+      ? '-' : String(Math.max(0, metrics.workerSequence - metrics.lastSequence)))
     set('mask', average(samples.mask).toFixed(2))
     set('tasks', String(samples.longTasks.length))
     sampleWorker()
