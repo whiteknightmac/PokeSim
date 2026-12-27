@@ -2169,11 +2169,15 @@ def create_app(manager, shutdown=lambda: None, stopping=lambda: False):
             page = page.replace((SPRITE_META % SPRITE_VERSION).encode(), meta.encode(), 1)
             return Response(page, status_code=200, media_type=response.headers['content-type'])
         async def stream():
-            # Decode here rather than forwarding raw bytes: `content-encoding` is not one of
+            # Decode here rather than forwarding raw bytes: content-encoding is not one of
             # the headers that survive below, so a compressed child response would otherwise
             # reach the browser as undeclared gzip.
             checked = time.monotonic()
-            try:
+            debug_frames = (path == 'stream' and request.query_params.get('debug-fps') == '1'
+                            and 'boundary=pokesimframe' in response.headers.get('content-type', ''))
+
+            async def upstream_chunks():
+                nonlocal checked
                 async for chunk in response.aiter_bytes():
                     # The server waits for open requests before any game saves, and a screen never
                     # ends by itself. A finite reply, such as a save export, still finishes whole.
@@ -2184,6 +2188,15 @@ def create_app(manager, shutdown=lambda: None, stopping=lambda: False):
                             return
                         checked = time.monotonic()
                     yield chunk
+
+            try:
+                chunks = upstream_chunks()
+                if debug_frames:
+                    async for chunk in _stamp_broker_frames(chunks):
+                        yield chunk
+                else:
+                    async for chunk in chunks:
+                        yield chunk
             finally:
                 await response.aclose()
         safe_headers = {key: value for key, value in response.headers.items()
