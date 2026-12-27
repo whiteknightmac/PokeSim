@@ -20,7 +20,7 @@ from pydantic import BaseModel
 from typing import Literal
 
 from .. import config, stall_truth
-from ..badge_art import badge_images as extract_badge_images
+from ..badge_art import badge_images as extract_badge_images, badge_status as extract_badge_status
 from ..capability import CAPABILITY_ERRORS
 from ..planning.catalogue import LIMIT as CATALOGUE_LIMIT
 from . import pages
@@ -673,6 +673,10 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
                f'<text x="48" y="79" text-anchor="middle" font-family="sans-serif" '
                f'font-size="18" fill="#27463d">{dex:03d}</text></svg>')
         return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/api/badges/status")
+    def badge_art_status():
+        return extract_badge_status(emu)
 
     @app.get("/badges/{index}.png")
     def badge_sprite(index: int):
