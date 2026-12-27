@@ -26,7 +26,8 @@
     'min-width:225px', 'padding:10px 12px', 'border:1px solid #71806b',
     'border-radius:8px', 'background:rgba(18,24,19,.94)', 'color:#edf2e9',
     'font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace',
-    'box-shadow:0 4px 18px rgba(0,0,0,.28)', 'pointer-events:none'
+    'box-shadow:0 4px 18px rgba(0,0,0,.28)', 'pointer-events:auto',
+    'user-select:text', '-webkit-user-select:text', 'cursor:text'
   ].join(';')
   panel.innerHTML = '<strong style="display:block;margin-bottom:4px;color:#c5e6a9">POKESIM · LIVE DIAGNOSTICS</strong>' +
     '<div>Browser refresh <b data-metric="raf">-</b> FPS</div>' +
