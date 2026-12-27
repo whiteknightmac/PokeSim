@@ -1613,3 +1613,19 @@ body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
     top: 6px;
   }
 }
+
+/* Correct DMG action-button diagonal: B lower-left, A upper-right. */
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+  top: 8px;
+}
+body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+  top: -8px;
+}
+@media (max-width: 480px) {
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="b"] {
+    top: 6px;
+  }
+  body[data-page="index"] .game-card .manual-controls .abxy button[data-b="a"] {
+    top: -6px;
+  }
+}
