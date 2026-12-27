@@ -29,8 +29,7 @@
     maskCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated;mix-blend-mode:soft-light'
     lcdImage.append(maskCanvas)
     maskContext = maskCanvas.getContext('2d', {willReadFrequently: true})
-    if (maskContext) lcdImage.classList.add('lcd-mask-active')
-    else maskCanvas.remove()
+    if (!maskContext) maskCanvas.remove()
   }
 
   function updateDmgPixelMask() {
@@ -78,13 +77,15 @@
   // The cartridge/palette class is applied later by app.js after its first
   // state request, so watch the existing card rather than guessing at startup.
   if (liveCard && maskContext && typeof MutationObserver === 'function') {
-    const maskClassObserver = new MutationObserver(() => {
+    const syncMaskClass = () => {
       const enabled = liveCard.classList.contains('lcd-dmg') ||
         liveCard.classList.contains('lcd-dmg-monochrome')
       liveCard.classList.toggle('lcd-mask-active', enabled)
       if (enabled) updateDmgPixelMask()
-    })
+    }
+    const maskClassObserver = new MutationObserver(syncMaskClass)
     maskClassObserver.observe(liveCard, {attributes: true, attributeFilter: ['class']})
+    syncMaskClass()
   }
   function updateLcdPixelGrid() {
     if (!screen.naturalWidth || !screen.naturalHeight) return
