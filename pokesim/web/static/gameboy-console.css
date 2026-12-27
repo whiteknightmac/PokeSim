@@ -1380,3 +1380,14 @@ body[data-page="index"] .game-card .manual-controls .keymap kbd {
 body[data-page="index"] .game-card .manual-controls .keymap > div:first-child {
   grid-column: 1 / -1;
 }
+
+
+/* Keep the D-pad's three columns fluid at narrow widths. This comes after
+   the desktop geometry override so the grid cannot retain fixed 43px tracks
+   and leave an empty strip inside its responsive housing. */
+@media (max-width: 480px) {
+  body[data-page="index"] .game-card .manual-controls .dpad {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, clamp(34px, 10vw, 40px));
+  }
+}
