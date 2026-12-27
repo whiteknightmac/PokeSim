@@ -95,7 +95,6 @@
   const delay = () => (queue && window.PokeSimAudioSync?.delay()) || 0
 
   function show(url) {
-    frameMetrics?.displayed.push({time: performance.now()})
     const previousUrl = displayedUrl
     screen.src = url
     displayedUrl = url
@@ -160,7 +159,9 @@
     try {
       const response = await PokeSim.fetch('/frame.jpg', {cache: 'no-store', signal: request.signal})
       if (!response.ok) throw new Error('Frame unavailable')
-      if (await present(await response.blob(), request.signal) && pollFailed) {
+      const blob = await response.blob()
+      frameMetrics?.received.push({time: performance.now(), sequence: null})
+      if (await present(blob, request.signal) && pollFailed) {
         // Back after an outage, so the stream is worth another try.
         pollFailed = false
         streaming = canStream
