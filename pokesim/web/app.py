@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from typing import Literal
 
 from .. import config, stall_truth
+from ..badge_art import badge_images as extract_badge_images
 from ..capability import CAPABILITY_ERRORS
 from ..planning.catalogue import LIMIT as CATALOGUE_LIMIT
 from . import pages
@@ -225,6 +226,7 @@ class PcFavor(BaseModel):
 def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adventure_name: str = '',
                browser_origin: str | None = None) -> FastAPI:
     gen2 = getattr(emu, 'generation', 1) == 2
+    rom_badges = extract_badge_images(emu)
     if gen2:
         from functools import partial
         from ..gen2.web import Reference, live_status as gen2_status
@@ -671,6 +673,13 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
                f'<text x="48" y="79" text-anchor="middle" font-family="sans-serif" '
                f'font-size="18" fill="#27463d">{dex:03d}</text></svg>')
         return Response(svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache"})
+
+    @app.get("/badges/{index}.png")
+    def badge_sprite(index: int):
+        if not 0 <= index < len(rom_badges):
+            raise HTTPException(404)
+        return Response(rom_badges[index], media_type="image/png",
+                        headers={"Cache-Control": "private, max-age=3600"})
 
     @app.get("/api/state")
     def state(storage: bool = Query(False), view: Literal['live'] | None = Query(None)):
