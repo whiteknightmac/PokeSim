@@ -542,12 +542,12 @@ main.shell { flex: 1 0 auto; min-height: 100vh; padding-bottom: var(--s6); }
 .stat .micro small { font-size: inherit; color: var(--ink-3); }
 
 /* Original cartridge badge sprites, rendered as crisp pixel art. */
-.badge-bank { display: flex; align-items: center; gap: var(--s1); min-height: 24px; }
+.badge-bank { display: flex; align-items: center; gap: 2px; min-height: 24px; }
 .badge-bank .badge-sprite {
   display: block;
-  flex: 0 0 14px;
-  width: 14px;
-  height: 14px;
+  flex: 0 0 12px;
+  width: 12px;
+  height: 12px;
   object-fit: contain;
   image-rendering: pixelated;
   opacity: .42;
