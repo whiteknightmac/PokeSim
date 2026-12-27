@@ -38,6 +38,7 @@
     '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
     '<div>Stream APIs <b data-metric="stream-support">checking</b></div>' +
     '<div>Stream result <b data-metric="stream-result">Not started</b></div>' +
+    '<div>Stream timing <b data-metric="stream-timing">-</b></div>' +
     '<div>Stream type <b data-metric="stream-type">-</b></div>' +
     '<div>Worker sequence <b data-metric="sequence">-</b></div>' +
     '<div>Worker-to-browser gap <b data-metric="gap">-</b> frames</div>' +
@@ -141,6 +142,9 @@
     const stream = metrics.streamDiagnostics
     set('stream-support', stream.support)
     set('stream-result', stream.fallback || stream.error || stream.result)
+    const byteTime = stream.firstByteMs === null ? '-' : `byte ${stream.firstByteMs}ms`
+    const frameTime = stream.firstFrameMs === null ? '-' : `frame ${stream.firstFrameMs}ms`
+    set('stream-timing', [byteTime, frameTime].filter(value => value !== '-').join(' · ') || '-')
     set('stream-type', stream.contentType || '-')
     set('gap', metrics.lastSequence === null || metrics.workerSequence === null
       ? '-' : String(Math.max(0, metrics.workerSequence - metrics.lastSequence)))
