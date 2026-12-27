@@ -79,6 +79,7 @@
   // A stream that shows no frame this soon is being held back on the way, usually by a proxy
   // that buffers it. The page then polls for frames instead.
   const streamGrace = 2000
+  const debugFrameStream = new URLSearchParams(window.location.search).get('debug-fps') === '1'
   const parts = window.PokeSimFrameStream
   const canStream = Boolean(parts && typeof ReadableStream === 'function' && typeof Blob === 'function')
   // One open stream sends every frame the game draws. Polling is the fallback.
@@ -195,7 +196,7 @@
       request.abort()
     }, streamGrace)
     try {
-      const response = await PokeSim.fetch('/stream', {cache: 'no-store', signal: request.signal})
+      const response = await PokeSim.fetch(debugFrameStream ? '/stream?debug-fps=1' : '/stream', {cache: 'no-store', signal: request.signal})
       if (response.ok && frameMetrics) frameMetrics.mode = 'stream'
       const boundary = parts.boundaryOf(response.headers?.get('content-type'))
       const reader = response.ok && boundary ? response.body?.getReader() : null
@@ -207,8 +208,16 @@
         const frames = split.push(value)
         for (const frame of frames) {
           const sequence = Number(frame.headers?.['x-pokesim-frame-seq']) || null
+          const brokerTime = Number(frame.headers?.['x-pokesim-broker-time']) || null
           frameMetrics?.received.push({time: performance.now(), sequence})
           if (sequence !== null && frameMetrics) frameMetrics.lastSequence = sequence
+          if (brokerTime !== null && frameMetrics) {
+            if (frameMetrics.lastBrokerTime !== null && brokerTime > frameMetrics.lastBrokerTime) {
+              frameMetrics.broker.push({time: performance.now(), value: 1 / (brokerTime - frameMetrics.lastBrokerTime)})
+            }
+            frameMetrics.lastBrokerTime = brokerTime
+            frameMetrics.brokerSequence = Number(frame.headers?.['x-pokesim-broker-seq']) || null
+          }
         }
         // Frames shown at once only need the newest. Frames held for cached sound all keep their turn.
         for (const frame of delay() > 0 ? frames : frames.slice(-1)) {
