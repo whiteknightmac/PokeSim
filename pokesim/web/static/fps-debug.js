@@ -6,7 +6,9 @@
   const samples = {raf: [], received: [], decoded: [], displayed: [], worker: [], broker: [], mask: [], longTasks: []}
   const metrics = window.PokeSimFrameMetrics = {received: samples.received, decoded: samples.decoded,
     displayed: samples.displayed, broker: samples.broker, mode: 'connecting', lastSequence: null,
-    workerSequence: null, lastBrokerTime: null, brokerSequence: null}
+    workerSequence: null, lastBrokerTime: null, brokerSequence: null,
+    streamDiagnostics: {support: 'checking', result: 'Not started', contentType: '', firstByteMs: null,
+      firstFrameMs: null, fallback: '', error: ''}}
   const now = () => performance.now()
   const prune = (items, time) => {
     while (items.length && items[0].time < time - WINDOW_MS) items.shift()
@@ -34,6 +36,9 @@
     '<div>Image decoded <b data-metric="decoded">-</b> FPS</div>' +
     '<div>Screen displayed <b data-metric="displayed">-</b> FPS</div>' +
     '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
+    '<div>Stream APIs <b data-metric="stream-support">checking</b></div>' +
+    '<div>Stream result <b data-metric="stream-result">Not started</b></div>' +
+    '<div>Stream type <b data-metric="stream-type">-</b></div>' +
     '<div>Worker sequence <b data-metric="sequence">-</b></div>' +
     '<div>Worker-to-browser gap <b data-metric="gap">-</b> frames</div>' +
     '<div>Last worker frame <b data-metric="age">-</b> ms ago</div>' +
@@ -133,6 +138,10 @@
     set('decoded', rate(samples.decoded).toFixed(1))
     set('displayed', rate(samples.displayed).toFixed(1))
     set('mode', metrics.mode)
+    const stream = metrics.streamDiagnostics
+    set('stream-support', stream.support)
+    set('stream-result', stream.fallback || stream.error || stream.result)
+    set('stream-type', stream.contentType || '-')
     set('gap', metrics.lastSequence === null || metrics.workerSequence === null
       ? '-' : String(Math.max(0, metrics.workerSequence - metrics.lastSequence)))
     set('mask', average(samples.mask).toFixed(2))
