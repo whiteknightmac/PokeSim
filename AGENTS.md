@@ -5,8 +5,8 @@
 All agents and automation acting on the owner's behalf must use only this
 identity for this project:
 
-- GitHub account and Git author/committer name: `afk-sapien`
-- Git author/committer email: `327645577+afk-sapien@users.noreply.github.com`
+- GitHub account and Git author/committer name: `WhiteKnightMac`
+- Git author/committer email: `68302173+whiteknightmac@users.noreply.github.com`
 
 Never use a work account, a work email, another saved login, or an agent's
 suggested co-author identity for this work. This applies to commits, tags,
@@ -22,8 +22,8 @@ A fresh clone does not inherit the source checkout's local Git configuration.
 Before creating commits or tags in each checkout, set repository-local values:
 
 ```sh
-git config --local user.name afk-sapien
-git config --local user.email 327645577+afk-sapien@users.noreply.github.com
+git config --local user.name WhiteKnightMac
+git config --local user.email 68302173+whiteknightmac@users.noreply.github.com
 git config --local user.useConfigOnly true
 ```
 
@@ -38,8 +38,8 @@ Other projects may intentionally use a different account.
 
 Git authorship and service authentication are separate checks. Before any
 authenticated project operation, verify the actual account used by that CLI,
-connector, browser, credential helper, or API client is `afk-sapien`. For GitHub
-CLI, `gh api user --jq .login` must return `afk-sapien`. Ensure Git pushes use
+connector, browser, credential helper, or API client is `WhiteKnightMac`. For GitHub
+CLI, `gh api user --jq .login` must return `WhiteKnightMac`. Ensure Git pushes use
 that same verified account. A repository URL, a successful push, or a
 `github.account` setting alone does not prove the effective identity.
 Use credentials scoped to this repository or operation. Never print tokens.
