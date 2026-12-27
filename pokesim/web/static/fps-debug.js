@@ -33,6 +33,7 @@
     '<div>Screen displayed <b data-metric="displayed">-</b> FPS</div>' +
     '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
     '<div>Worker sequence <b data-metric="sequence">-</b></div>' +\n    '<div>Worker-to-stream gap <b data-metric="gap">-</b> frames</div>' +
+    '<div>Last worker frame <b data-metric="age">-</b> ms ago</div>' +
     '<div>DMG mask avg <b data-metric="mask">-</b> ms</div>' +
     '<div>Long tasks <b data-metric="tasks">-</b> / 2s</div>' +
     '<div style="margin-top:5px;color:#aab5a5;font-size:10px">Rolling 2-second window · ?debug-fps=1</div>'
@@ -74,6 +75,8 @@
       const data = await response.json()
       const time = now()
       metrics.workerSequence = data.frame_seq
+      const age = panel.querySelector('[data-metric="age"]')
+      if (age) age.textContent = data.last_publish_age_ms === null ? '-' : String(data.last_publish_age_ms)
       if (previousWorker && time > previousWorker.time) {
         const delta = Math.max(0, data.frame_seq - previousWorker.sequence)
         samples.worker.push({time, value: delta * 1000 / (time - previousWorker.time)})
