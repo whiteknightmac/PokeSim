@@ -901,20 +901,3 @@
   opacity: .78;
   mix-blend-mode: multiply;
 }
-
-
-/* Matt Akins' Pixel Transparency-inspired backing pass for Adventure frames.
-   The original GBC pixel lattice and reflective glass remain on the top layer. */
-.library .adventure-card.gbc-transparency-active .card-screen .lcd-image img {
-  opacity: 0;
-}
-.library .adventure-card .card-screen .lcd-image > canvas.gbc-pixel-transparency {
-  position: absolute;
-  z-index: 2;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  pointer-events: none;
-}
