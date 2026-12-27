@@ -542,12 +542,12 @@ main.shell { flex: 1 0 auto; min-height: 100vh; padding-bottom: var(--s6); }
 .stat .micro small { font-size: inherit; color: var(--ink-3); }
 
 /* Original cartridge badge sprites, rendered as crisp pixel art. */
-.badge-bank { display: flex; align-items: center; gap: 2px; min-height: 24px; }
+.badge-bank { display: flex; align-items: center; gap: 4px; min-height: 28px; }
 .badge-bank .badge-sprite {
   display: block;
-  flex: 0 0 12px;
-  width: 12px;
-  height: 12px;
+  flex: 0 0 24px;
+  width: 24px;
+  height: 24px;
   object-fit: contain;
   image-rendering: pixelated;
   opacity: .42;
@@ -1357,9 +1357,9 @@ html:has(.screen-well:fullscreen) { scrollbar-gutter: auto }
   /* Badges span the top, so a fifth reading would sit alone in half a row. */
   #journey-progress .stat:last-child:nth-child(even) { grid-column: 1 / -1; }
   .stat .readout { font-size: var(--f-legend); }
-  .badge-bank { min-height: 16px; }
-  .badge-bank .badge-sprite { flex-basis: 16px; width: 16px; height: 16px; }
-  .badge-bank.is-gen2 { display: grid; grid-template-columns: repeat(8, 16px); grid-auto-rows: 16px; gap: 3px; }
+  .badge-bank { min-height: 36px; gap: 2px; }
+  .badge-bank .badge-sprite { flex-basis: 32px; width: 32px; height: 32px; }
+  .badge-bank.is-gen2 { display: grid; grid-template-columns: repeat(4, 32px); grid-auto-rows: 32px; gap: 3px; }
 
   .live-grid { gap: var(--s5); }
   /* The picture runs to the bezel's edges, so a 360px phone still gets a
