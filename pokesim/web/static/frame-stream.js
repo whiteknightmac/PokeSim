@@ -54,10 +54,16 @@
     return {
       // Add bytes from the stream. Returns the frames they complete, oldest first.
       push(chunk) {
-        const joined = new Uint8Array(held.length + chunk.length)
-        joined.set(held)
-        joined.set(chunk, held.length)
-        held = joined
+        if (!held.length) {
+          // The common case starts with an empty remainder. Reuse the incoming stream chunk
+          // instead of allocating and copying it before parsing.
+          held = chunk
+        } else {
+          const joined = new Uint8Array(held.length + chunk.length)
+          joined.set(held)
+          joined.set(chunk, held.length)
+          held = joined
+        }
         const frames = []
         for (let part = next(); part; part = next()) {
           frames.push(part.frame)
