@@ -87,6 +87,7 @@ class SimulationSettings:
     ntfy_token: str = ''
     ntfy_min_priority: int = 2
     ntfy_mute: tuple[str, ...] = ()
+    assets_dir: str = ''
 
     def __post_init__(self):
         from ..palettes import validate_palette
@@ -102,6 +103,10 @@ class SimulationSettings:
             if not isinstance(value, str) or not Path(value).is_absolute():
                 raise ValueError(f'{name} must be an absolute path')
             object.__setattr__(self, name, str(Path(value).resolve()))
+        if self.assets_dir:
+            if not isinstance(self.assets_dir, str) or not Path(self.assets_dir).is_absolute():
+                raise ValueError('assets_dir must be an absolute path')
+            object.__setattr__(self, 'assets_dir', str(Path(self.assets_dir).resolve()))
         if not Path(self.rom_path).is_file() or Path(self.rom_path).stat().st_size == 0:
             raise ValueError('rom_path must point to a nonempty ROM file')
         if self.policy not in {'strategic', 'smart_random', 'guided_random'}:
@@ -194,6 +199,8 @@ class SimulationSettings:
         # Gen I modules load their tables at import time, so choose Yellow data before importing them.
         os.environ[VARIANT_ENV] = 'yellow' if cartridge is not None and cartridge.version == 'yellow' else 'red'
         for name, value in self.to_dict().items():
+            if name == 'assets_dir':
+                continue
             if isinstance(value, bool):
                 encoded = '1' if value else '0'
             elif name == 'ntfy_mute' or name.startswith('nickname_'):
@@ -205,7 +212,7 @@ class SimulationSettings:
             os.environ.update(HOST='127.0.0.1', PORT='8000', TRADING_URL='', TRADING_INSTANCE='', TRADE_TOKEN='')
         from .. import config
         for name, value in self.to_dict().items():
-            if name == 'game_data_dir':
+            if name in {'game_data_dir', 'assets_dir'}:
                 continue
             if name in {'rom_path', 'data_dir'}:
                 value = Path(value)

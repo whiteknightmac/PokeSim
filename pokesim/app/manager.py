@@ -93,7 +93,8 @@ def public_game_path(method, path):
     if any(part in {'', '.', '..'} for part in path.split('/')):
         return False
     return bool(re.fullmatch(r'(?:api/events|events)/[0-9]+|(?:sprites|sprites/shiny|shots|item-artwork)/[0-9]+\.png'
-                             r'|badges/[0-9]+\.png|static/[A-Za-z0-9_.-]+|static/fonts/[A-Za-z0-9_.-]+', path))
+                             r'|sprites/yellow/[0-9]+\.png|badges/[0-9]+\.png'
+                             r'|static/[A-Za-z0-9_.-]+|static/fonts/[A-Za-z0-9_.-]+', path))
 
 
 def loopback(host):

@@ -72,6 +72,21 @@ def test_managed_pages_scope_all_game_resources_and_navigation(tmp_path, path):
     assert 'id="adventure-switcher"' in response.text
 
 
+def test_yellow_pikachu_uses_the_cartridge_specific_rom_portrait(tmp_path):
+    assets = tmp_path / 'assets'
+    portrait = assets / 'sprites' / 'yellow' / '25.png'
+    portrait.parent.mkdir(parents=True)
+    portrait.write_bytes(b'Yellow ROM portrait')
+
+    client = TestClient(app(tmp_path, assets_dir=assets))
+    page = client.get('/')
+    assert '/sprites/yellow/25.png' in Links(page.text).urls
+    response = client.get('/sprites/yellow/25.png')
+    assert response.status_code == 200
+    assert response.content == b'Yellow ROM portrait'
+    assert response.headers['content-type'].startswith('image/png')
+
+
 def test_standalone_html_and_redirects_keep_root_routes(tmp_path):
     client = TestClient(app(tmp_path))
     assert '/static/routes.js' in {url.partition('?')[0] for url in Links(client.get('/').text).urls}
