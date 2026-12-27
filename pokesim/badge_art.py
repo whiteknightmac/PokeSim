@@ -1,0 +1,108 @@
+"""Extract the original trainer-card badge sprites from the active, verified cartridge ROM."""
+from __future__ import annotations
+
+from functools import lru_cache
+import hashlib
+import io
+from pathlib import Path
+
+from PIL import Image
+
+from .cartridges import identify
+
+# The Gen I addresses are from the matching pret symbol maps. Red and Blue share the
+# pokered layout; Yellow has its own graphics bank layout.
+GEN1_BADGE_GFX = {
+    "red": (0x03, 0x6A9E),
+    "blue": (0x03, 0x6A9E),
+    "yellow": (0x03, 0x691B),
+}
+TILE_BYTES = 16
+BADGES_PER_REGION = 8
+
+# Each badge is four adjacent 8x8 2bpp tiles. These restrained palettes tint the
+# original cartridge pixels; unearned badges are desaturated in the Live UI.
+BADGE_COLOURS = (
+    (104, 111, 117), (73, 139, 190), (210, 177, 62), (90, 151, 102),
+    (190, 105, 145), (132, 111, 177), (202, 119, 62), (174, 145, 78),
+)
+
+
+def _rom_offset(bank: int, address: int) -> int:
+    if not 0x4000 <= address < 0x8000:
+        raise ValueError("Badge graphics symbol is not in a switchable ROM bank")
+    return bank * 0x4000 + address - 0x4000
+
+
+def _tile_pixels(raw: bytes) -> list[list[int]]:
+    pixels = [[0] * 8 for _ in range(8)]
+    for y in range(8):
+        low, high = raw[y * 2:y * 2 + 2]
+        for x in range(8):
+            bit = 7 - x
+            pixels[y][x] = ((low >> bit) & 1) | (((high >> bit) & 1) << 1)
+    return pixels
+
+
+def _badge_png(tile_data: bytes, colour: tuple[int, int, int]) -> bytes:
+    if len(tile_data) != TILE_BYTES * 4:
+        raise ValueError("A badge must contain exactly four 2bpp tiles")
+    tiles = [_tile_pixels(tile_data[index:index + TILE_BYTES])
+             for index in range(0, len(tile_data), TILE_BYTES)]
+    image = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
+    shades = (
+        (0, 0, 0, 0),
+        (*tuple(round(channel * 0.48) for channel in colour), 255),
+        (*tuple(round(channel * 0.76) for channel in colour), 255),
+        (*colour, 255),
+    )
+    pixels = image.load()
+    for tile_index, tile in enumerate(tiles):
+        tile_x, tile_y = (tile_index % 2) * 8, (tile_index // 2) * 8
+        for y, row in enumerate(tile):
+            for x, value in enumerate(row):
+                pixels[tile_x + x, tile_y + y] = shades[value]
+    output = io.BytesIO()
+    image.save(output, format="PNG", optimize=True)
+    return output.getvalue()
+
+
+@lru_cache(maxsize=6)
+def _extract_cached(sha1: str, version: str, raw: bytes, gen2_offset: tuple[int, int] | None):
+    # The SHA is part of the cache key and is checked again before any graphics are returned.
+    if hashlib.sha1(raw).hexdigest() != sha1:
+        return ()
+    if version in GEN1_BADGE_GFX:
+        bank, address = GEN1_BADGE_GFX[version]
+        start = _rom_offset(bank, address) + 32 * TILE_BYTES
+        graphics = raw[start:start + BADGES_PER_REGION * 4 * TILE_BYTES]
+        tile_starts = [index * 4 * TILE_BYTES for index in range(BADGES_PER_REGION)]
+    else:
+        if gen2_offset is None:
+            return ()
+        bank, address = gen2_offset
+        start = _rom_offset(bank, address)
+        graphics = raw[start:start + 44 * TILE_BYTES]
+        tile_starts = [index * 4 * TILE_BYTES for index in range(BADGES_PER_REGION)]
+    if len(graphics) < BADGES_PER_REGION * 4 * TILE_BYTES:
+        return ()
+    return tuple(_badge_png(graphics[offset:offset + 4 * TILE_BYTES], BADGE_COLOURS[index])
+                 for index, offset in enumerate(tile_starts))
+
+
+def badge_images(emu) -> tuple[bytes, ...]:
+    """Return the eight ROM-derived badge sprites for the active supported cartridge."""
+    rom_path = Path(getattr(emu, "rom", ""))
+    if not rom_path.is_file():
+        return ()
+    raw = rom_path.read_bytes()
+    cartridge = identify(raw)
+    if cartridge is None:
+        return ()
+    symbol = None
+    if cartridge.generation == 2:
+        symbol = getattr(getattr(emu, "data", None), "symbols", {}).get("BadgeGFX")
+        if not isinstance(symbol, (list, tuple)) or len(symbol) != 2:
+            return ()
+        symbol = (int(symbol[0]), int(symbol[1]))
+    return _extract_cached(cartridge.sha1, cartridge.version, raw, symbol)
