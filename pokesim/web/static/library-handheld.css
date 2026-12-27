@@ -886,3 +886,21 @@
 .library .adventure-card.lcd-mask-active .card-screen .lcd-image > canvas.dmg-framebuffer-mask {
   display: block;
 }
+
+/* Match the final Live DMG phosphor treatment on Adventure artwork.
+   The grayscale pass and olive hue are deliberately attached to the image
+   wrapper; the cartridge shell and screen surround keep their own styling. */
+.library .adventure-card.handheld-dmg .card-screen .lcd-image img,
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image img {
+  filter: grayscale(1) contrast(1.18) brightness(.94) blur(.12px) !important;
+}
+.library .adventure-card.handheld-dmg .card-screen .lcd-image::before,
+.library .adventure-card.lcd-dmg-monochrome .card-screen .lcd-image::before {
+  background-color: #8fa66a;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(184,205,119,.16), transparent 72%),
+    linear-gradient(132deg, rgba(255,255,255,.10), transparent 25% 70%, rgba(31,48,25,.14)),
+    radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(25,42,22,.27));
+  opacity: .78;
+  mix-blend-mode: multiply;
+}
