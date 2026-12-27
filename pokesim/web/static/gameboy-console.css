@@ -1726,7 +1726,7 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
 }
 body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
-  background-color: #8fa66a !important;
+  background-color: #9bb578 !important;
   background-image:
     radial-gradient(ellipse at 50% 45%, rgba(184,205,119,.16), transparent 72%),
     linear-gradient(132deg, rgba(255,255,255,.10), transparent 25% 70%, rgba(31,48,25,.14)),
@@ -1744,7 +1744,7 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::before {
   position: absolute;
   z-index: 1;
   inset: 0;
-  background: #8fa66a;
+  background: #9bb578;
   opacity: .78;
   mix-blend-mode: multiply;
   pointer-events: none;
