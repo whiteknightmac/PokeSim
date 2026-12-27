@@ -503,13 +503,15 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
 body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   background-color: #9ba982 !important;
+  /* One fine horizontal and vertical line per LCD pixel: square cells, no
+     circular dot-matrix texture. Keep the reflective wash and edge falloff. */
   background-image:
-    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
+    repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px 3px),
     repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px 3px),
     linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18)) !important;
-  background-size: 3px 3px, auto, auto, auto;
-  opacity: .86;
+  background-size: 3px 3px, 3px 3px, auto, auto;
+  opacity: .78;
   mix-blend-mode: multiply;
 }
 
@@ -1000,19 +1002,18 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .screen-well:fullscreen .
 body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
 body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
   background-color: #9ba982;
+  /* Align the square-cell lattice to the measured 160x144 source pixels. */
   background-image:
     repeating-linear-gradient(90deg, rgba(37,54,29,.075) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
     repeating-linear-gradient(0deg, rgba(37,54,29,.065) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
-    radial-gradient(circle, rgba(37,54,29,.46) 0 .72px, transparent .95px),
     linear-gradient(132deg, rgba(255,255,255,.17), transparent 25% 70%, rgba(255,255,255,.045)),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(23,36,19,.18));
   background-size:
     var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
     var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
-    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
     auto,
     auto;
-  opacity: .86;
+  opacity: .78;
   mix-blend-mode: multiply;
 }
 
@@ -1703,4 +1704,116 @@ body[data-page="index"] .game-card.lcd-pikachu-edition .manual-controls .abxy bu
     inset 1px 1px 2px rgba(255,255,255,.27),
     inset -2px -2px 3px rgba(62,10,10,.42),
     0 3px 4px rgba(48,12,12,.28) !important;
+}
+
+
+/* DMG monochrome LCD: retain the proven grayscale filter and multiply palette,
+   while moving the phosphor tone towards the warmer, faded green of real LCD glass. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well img,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well img,
+body[data-page="index"] .game-card.lcd-dmg .lcd-image img,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image img {
+  filter: grayscale(1) contrast(1.18) brightness(.94) blur(.12px) !important;
+}
+
+/* Warmer green phosphor tint. The central glow and darker perimeter mimic
+   uneven passive-matrix illumination, without changing the source artwork. */
+/* Keep the unused play-area surround charcoal, as on the console's dark
+   screen well; the green treatment belongs only to the LCD image itself. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well {
+  background: #252c23 !important;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well::before,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
+  background-color: #8fa66a !important;
+  background-image:
+    radial-gradient(ellipse at 50% 45%, rgba(184,205,119,.16), transparent 72%),
+    linear-gradient(132deg, rgba(255,255,255,.10), transparent 25% 70%, rgba(31,48,25,.14)),
+    radial-gradient(ellipse at 50% 50%, transparent 48%, rgba(25,42,22,.27)) !important;
+  opacity: .78 !important;
+  mix-blend-mode: multiply !important;
+}
+
+/* Apply the same olive-green phosphor directly over the live image.
+   The screen-well tint colours the unused margins; this matching layer makes
+   the streamed picture read as the same continuous LCD surface. */
+body[data-page="index"] .game-card.lcd-dmg .lcd-image::before,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #8fa66a;
+  opacity: .78;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+/* Fine square-cell texture, softened so pixel boundaries remain visible
+   but never look like a hard digital grid. */
+body[data-page="index"] .game-card.lcd-dmg .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  background:
+    /* Fine cell edges: slightly stronger than the previous pass. */
+    repeating-linear-gradient(90deg, rgba(25,42,22,.19) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(0deg, rgba(25,42,22,.15) 0 1px, transparent 1px 3px),
+    /* Very subtle alternating cell response: neighbouring pixels catch
+       the light differently instead of reading as one uniform grid. */
+    repeating-conic-gradient(
+      rgba(218,230,184,.055) 0% 25%,
+      rgba(25,42,22,.045) 0% 50%
+    ) 0 0 / 6px 6px,
+    /* Broad illumination variation across the LCD, independent of cells. */
+    radial-gradient(ellipse at 34% 28%, rgba(214,231,151,.13), transparent 43%),
+    radial-gradient(ellipse at 72% 76%, rgba(25,42,22,.10), transparent 48%),
+    linear-gradient(132deg, rgba(218,230,184,.09), transparent 28% 68%, rgba(26,40,21,.07));
+  background-size: 3px 3px, 3px 3px, 6px 6px, auto, auto, auto;
+  opacity: .68;
+  mix-blend-mode: soft-light;
+  pointer-events: none;
+}
+
+/* Fullscreen uses the same softened image treatment and measured pixel pitch. */
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image img,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image img {
+  filter: grayscale(1) contrast(1.18) brightness(.94) blur(.12px) !important;
+}
+body[data-page="index"] .game-card.lcd-dmg .screen-well:fullscreen .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well:fullscreen .lcd-image::after {
+  background:
+    repeating-linear-gradient(90deg, rgba(25,42,22,.19) 0 1px, transparent 1px var(--lcd-pixel-x, 3px)),
+    repeating-linear-gradient(0deg, rgba(25,42,22,.15) 0 1px, transparent 1px var(--lcd-pixel-y, 3px)),
+    repeating-conic-gradient(rgba(218,230,184,.055) 0% 25%, rgba(25,42,22,.045) 0% 50%) 0 0 / calc(var(--lcd-pixel-x, 3px) * 2) calc(var(--lcd-pixel-y, 3px) * 2),
+    radial-gradient(ellipse at 34% 28%, rgba(214,231,151,.13), transparent 43%),
+    radial-gradient(ellipse at 72% 76%, rgba(25,42,22,.10), transparent 48%),
+    linear-gradient(132deg, rgba(218,230,184,.09), transparent 28% 68%, rgba(26,40,21,.07));
+  background-size:
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    var(--lcd-pixel-x, 3px) var(--lcd-pixel-y, 3px),
+    calc(var(--lcd-pixel-x, 3px) * 2) calc(var(--lcd-pixel-y, 3px) * 2),
+    auto,
+    auto,
+    auto;
+  opacity: .68;
+  mix-blend-mode: soft-light;
+}
+
+
+/* Experimental DMG framebuffer mask: replace the uniform grid with a canvas
+   whose cell seams respond to local contrast in each decoded 160x144 frame. */
+body[data-page="index"] .game-card.lcd-dmg.lcd-mask-active .lcd-image::after,
+body[data-page="index"] .game-card.lcd-dmg-monochrome.lcd-mask-active .lcd-image::after {
+  content: none !important;
+  display: none !important;
+}
+body[data-page="index"] .game-card .lcd-image > canvas {
+  display: none;
+}
+body[data-page="index"] .game-card.lcd-mask-active .lcd-image > canvas {
+  display: block;
 }

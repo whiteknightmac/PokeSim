@@ -12,6 +12,85 @@
   // rendered image, not the fullscreen viewport, so letterboxing and aspect
   // ratio constraints cannot stretch the grid out of registration.
   const lcdImage = screen.parentElement
+
+  // DMG-only content-aware pixel mask. The stream is already decoded into an
+  // image, so analyse a tiny 160x144 copy rather than touching emulator state.
+  // Flat regions get almost no grid; strong local contrast brings the cell
+  // boundaries back around artwork, text and sprites.
+  const liveCard = screen.closest('.game-card')
+  let maskCanvas
+  let maskContext
+  let maskSource
+  if (liveCard && typeof document.createElement('canvas').getContext === 'function') {
+    maskCanvas = document.createElement('canvas')
+    maskCanvas.width = 160
+    maskCanvas.height = 144
+    maskCanvas.setAttribute('aria-hidden', 'true')
+    maskCanvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;image-rendering:pixelated;mix-blend-mode:soft-light'
+    lcdImage.append(maskCanvas)
+    maskContext = maskCanvas.getContext('2d', {willReadFrequently: true})
+    if (!maskContext) maskCanvas.remove()
+  }
+
+  function updateDmgPixelMask() {
+    if (!maskContext || !liveCard?.classList.contains('lcd-mask-active') ||
+        !screen.complete || !screen.naturalWidth || !screen.naturalHeight) return
+    // Avoid reprocessing the same decoded frame and keep the work bounded.
+    if (maskSource === screen.src) return
+    maskSource = screen.src
+    try {
+      maskContext.clearRect(0, 0, 160, 144)
+      maskContext.drawImage(screen, 0, 0, 160, 144)
+      const {data} = maskContext.getImageData(0, 0, 160, 144)
+      const luminance = new Uint8Array(160 * 144)
+      for (let i = 0, p = 0; i < luminance.length; i++, p += 4) {
+        luminance[i] = Math.round(data[p] * .2126 + data[p + 1] * .7152 + data[p + 2] * .0722)
+      }
+      maskContext.clearRect(0, 0, 160, 144)
+      // A native LCD cell gets a stronger boundary when its neighbourhood
+      // contains an edge. Smoothly ramp the line strength to avoid harsh specks.
+      for (let y = 0; y < 144; y++) {
+        for (let x = 0; x < 160; x++) {
+          const i = y * 160 + x
+          const here = luminance[i]
+          const left = x ? luminance[i - 1] : here
+          const right = x < 159 ? luminance[i + 1] : here
+          const above = y ? luminance[i - 160] : here
+          const below = y < 143 ? luminance[i + 160] : here
+          const edge = Math.max(Math.abs(here - left), Math.abs(here - right),
+            Math.abs(here - above), Math.abs(here - below))
+          // Darker DMG shades also count as active cells, so solid sprite fills
+          // retain their lattice even when their interior has no local edge.
+          const tone = Math.max(0, (235 - here) / 220 * .22)
+          const strength = Math.max(0, Math.min(.34, Math.max((edge - 7) / 95, tone)))
+          if (strength < .012) continue
+          maskContext.fillStyle = 'rgba(25,42,22,' + strength.toFixed(3) + ')'
+          // Fine top/left cell seams; each native pixel remains a square.
+          maskContext.fillRect(x, y, 1, .42)
+          maskContext.fillRect(x, y, .42, 1)
+        }
+      }
+    } catch (error) {
+      // Tainted/unsupported canvas: leave the original CSS texture in place.
+      lcdImage.classList.remove('lcd-mask-active')
+      maskCanvas.remove()
+      maskContext = null
+    }
+  }
+  screen.addEventListener('load', updateDmgPixelMask)
+  // The cartridge/palette class is applied later by app.js after its first
+  // state request, so watch the existing card rather than guessing at startup.
+  if (liveCard && maskContext && typeof MutationObserver === 'function') {
+    const syncMaskClass = () => {
+      const enabled = liveCard.classList.contains('lcd-dmg') ||
+        liveCard.classList.contains('lcd-dmg-monochrome')
+      liveCard.classList.toggle('lcd-mask-active', enabled)
+      if (enabled) updateDmgPixelMask()
+    }
+    const maskClassObserver = new MutationObserver(syncMaskClass)
+    maskClassObserver.observe(liveCard, {attributes: true, attributeFilter: ['class']})
+    syncMaskClass()
+  }
   function updateLcdPixelGrid() {
     if (!screen.naturalWidth || !screen.naturalHeight) return
     const bounds = screen.getBoundingClientRect()
