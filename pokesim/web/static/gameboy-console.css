@@ -1735,6 +1735,21 @@ body[data-page="index"] .game-card.lcd-dmg-monochrome .screen-well::before {
   mix-blend-mode: multiply !important;
 }
 
+/* Apply the same olive-green phosphor directly over the live image.
+   The screen-well tint colours the unused margins; this matching layer makes
+   the streamed picture read as the same continuous LCD surface. */
+body[data-page="index"] .game-card.lcd-dmg .lcd-image::before,
+body[data-page="index"] .game-card.lcd-dmg-monochrome .lcd-image::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background: #8fa66a;
+  opacity: .78;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
 /* Fine square-cell texture, softened so pixel boundaries remain visible
    but never look like a hard digital grid. */
 body[data-page="index"] .game-card.lcd-dmg .lcd-image::after,
