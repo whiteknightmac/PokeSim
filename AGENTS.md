@@ -39,7 +39,7 @@ Other projects may intentionally use a different account.
 Git authorship and service authentication are separate checks. Before any
 authenticated project operation, verify the actual account used by that CLI,
 connector, browser, credential helper, or API client is `WhiteKnightMac`. For GitHub
-CLI, `gh api user --jq .login` must return `WhiteKnightMac`. Ensure Git pushes use
+CLI, `gh api user --jq .login` must return `whiteknightmac`. Ensure Git pushes use
 that same verified account. A repository URL, a successful push, or a
 `github.account` setting alone does not prove the effective identity.
 Use credentials scoped to this repository or operation. Never print tokens.
