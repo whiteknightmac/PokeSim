@@ -416,7 +416,9 @@ class Emulator(EmulatorBase):
     def _shot_png(self):
         output = io.BytesIO()
         image = self.pb.screen.image
-        image.save(output, format='PNG')
+        # Match Gen I's fast lossless stream encoding. Pillow's default PNG compression
+        # spends more CPU for a smaller file, which holds up the single emulator thread.
+        image.save(output, format='PNG', compress_level=1)
         # Gold and Silver flash a single colour between screens. A thumbnail keeps the last picture.
         if not solid(image):
             self.still_image = output.getvalue()
