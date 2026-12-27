@@ -279,7 +279,7 @@ class EmulatorBase:
             # Policy reads the cartridge tilemap, not the rendered image. Keep
             # observation frames fresh for journal screenshots and fade retakes.
             timing = self.__dict__.setdefault('_frame_timing', {
-                'tick_ns': 0, 'publish_ns': 0, 'observe_ns': 0, 'pace_ns': 0, 'samples': 0,
+                'tick_ns': 0, 'publish_ns': 0, 'observe_ns': 0, 'pace_ns': 0, 'samples': 0, 'publish_samples': 0, 'observe_samples': 0,
             })
             started = time.perf_counter_ns()
             self.pb.tick(k, render=observing or publishing, sound=audible)
@@ -301,11 +301,13 @@ class EmulatorBase:
                 started = time.perf_counter_ns()
                 self._publish_frame()
                 timing['publish_ns'] += time.perf_counter_ns() - started
+                timing['publish_samples'] += 1
                 self._last_publish = time.monotonic()
             if observing:
                 started = time.perf_counter_ns()
                 self._observe()
                 timing['observe_ns'] += time.perf_counter_ns() - started
+                timing['observe_samples'] += 1
             started = time.perf_counter_ns()
             self._pace(k)
             timing['pace_ns'] += time.perf_counter_ns() - started
