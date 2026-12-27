@@ -975,7 +975,8 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
         last = getattr(emu, "_last_publish", 0.0)
         timing = getattr(emu, "_frame_timing", {})
         samples = timing.get("samples", 0)
-        divisor = samples * 1_000_000
+        publish_samples = timing.get("publish_samples", 0)
+        observe_samples = timing.get("observe_samples", 0)
         return {
             "frame_seq": getattr(emu, "frame_seq", 0),
             "last_publish_age_ms": round((time.monotonic() - last) * 1000, 1) if last else None,
@@ -983,9 +984,12 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
             "stream_fps_target": config.STREAM_FPS,
             "emulated_frames": getattr(emu, "executed_frames", 0),
             "timing_avg_ms": {
-                name: round(timing.get(key, 0) / divisor, 2) if divisor else 0
-                for name, key in (("emulator_tick", "tick_ns"), ("frame_encode_publish", "publish_ns"),
-                                  ("snapshot_observe", "observe_ns"), ("frame_pacing", "pace_ns"))
+                "emulator_tick": round(timing.get("tick_ns", 0) / (samples * 1_000_000), 2) if samples else 0,
+                "frame_encode_publish": round(timing.get("publish_ns", 0) / (publish_samples * 1_000_000), 2)
+                if publish_samples else 0,
+                "snapshot_observe": round(timing.get("observe_ns", 0) / (observe_samples * 1_000_000), 2)
+                if observe_samples else 0,
+                "frame_pacing": round(timing.get("pace_ns", 0) / (samples * 1_000_000), 2) if samples else 0,
             },
         }
 
