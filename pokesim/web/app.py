@@ -224,7 +224,7 @@ class PcFavor(BaseModel):
 
 
 def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adventure_name: str = '',
-               browser_origin: str | None = None) -> FastAPI:
+               browser_origin: str | None = None, assets_dir=None) -> FastAPI:
     gen2 = getattr(emu, 'generation', 1) == 2
     rom_badges = extract_badge_images(emu)
     if gen2:
@@ -664,7 +664,9 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
         """Serve the Yellow cartridge's own ROM-extracted portrait, not the Red/Blue artwork."""
         if not 1 <= dex <= 151:
             raise HTTPException(404)
-        root = (store.dir / "sprites" / "yellow").resolve()
+        if assets_dir is None:
+            raise HTTPException(404)
+        root = (Path(assets_dir) / "sprites" / "yellow").resolve()
         path = (root / f"{dex}.png").resolve()
         if path.parent != root or not path.is_file():
             raise HTTPException(404)
