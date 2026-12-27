@@ -1374,3 +1374,9 @@ body[data-page="index"] .game-card .manual-controls .keymap kbd {
     grid-template-columns: minmax(64px, 1fr) auto;
   }
 }
+
+
+/* The four-way movement row needs the full key legend width for four caps. */
+body[data-page="index"] .game-card .manual-controls .keymap > div:first-child {
+  grid-column: 1 / -1;
+}
