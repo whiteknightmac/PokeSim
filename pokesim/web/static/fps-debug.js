@@ -35,7 +35,7 @@
     '<div>Screen displayed <b data-metric="displayed">-</b> FPS</div>' +
     '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
     '<div>Worker sequence <b data-metric="sequence">-</b></div>' +
-    '<div>Worker-to-stream gap <b data-metric="gap">-</b> frames</div>' +
+    '<div>Worker-to-browser gap <b data-metric="gap">-</b> frames</div>' +
     '<div>Last worker frame <b data-metric="age">-</b> ms ago</div>' +
     '<div>DMG mask avg <b data-metric="mask">-</b> ms</div>' +
     '<div>Long tasks <b data-metric="tasks">-</b> / 2s</div>' +
