@@ -994,8 +994,10 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
     async def stream():
         boundary = "pokesimframe"
 
-        def part(data):
-            return (f"--{boundary}\r\nContent-Type: image/png\r\nContent-Length: {len(data)}\r\n\r\n").encode() + data + b"\r\n"
+        def part(data, sequence):
+            headers = (f"--{boundary}\r\nContent-Type: image/png\r\n"
+                       f"Content-Length: {len(data)}\r\nX-PokeSim-Frame-Seq: {sequence}\r\n\r\n")
+            return headers.encode() + data + b"\r\n"
 
         async def gen():
             delay = 1.0 / max(1, config.STREAM_FPS)
