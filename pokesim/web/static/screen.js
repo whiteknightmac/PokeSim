@@ -33,7 +33,8 @@
   }
 
   function updateDmgPixelMask() {
-    if (!maskContext || !screen.complete || !screen.naturalWidth || !screen.naturalHeight) return
+    if (!maskContext || !liveCard?.classList.contains('lcd-mask-active') ||
+        !screen.complete || !screen.naturalWidth || !screen.naturalHeight) return
     // Avoid reprocessing the same decoded frame and keep the work bounded.
     if (maskSource === screen.src) return
     maskSource = screen.src
