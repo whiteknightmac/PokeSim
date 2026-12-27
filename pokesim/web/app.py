@@ -973,12 +973,20 @@ def create_app(emu, store, *, base_path: str = '', adventure_id: str = '', adven
         # Read-only counters for the opt-in browser FPS panel. frame_seq advances only when
         # the worker has finished encoding and published a new image.
         last = getattr(emu, "_last_publish", 0.0)
+        timing = getattr(emu, "_frame_timing", {})
+        samples = timing.get("samples", 0)
+        divisor = samples * 1_000_000
         return {
             "frame_seq": getattr(emu, "frame_seq", 0),
             "last_publish_age_ms": round((time.monotonic() - last) * 1000, 1) if last else None,
             "watching": time.monotonic() < getattr(emu, "_watch_until", 0.0),
             "stream_fps_target": config.STREAM_FPS,
             "emulated_frames": getattr(emu, "executed_frames", 0),
+            "timing_avg_ms": {
+                name: round(timing.get(key, 0) / divisor, 2) if divisor else 0
+                for name, key in (("emulator_tick", "tick_ns"), ("frame_encode_publish", "publish_ns"),
+                                  ("snapshot_observe", "observe_ns"), ("frame_pacing", "pace_ns"))
+            },
         }
 
     @app.get("/frame.jpg")
