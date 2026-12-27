@@ -326,8 +326,11 @@ async function refreshState() {
     // Match the Live hardware treatment to the cartridge edition.
     // Pokémon Yellow is the Special Pikachu Edition Game Boy Color, not a DMG.
     const liveCard = $('.game-card')
-    const isYellow = String(edition || '').toLowerCase() === 'yellow'
+    const normalizedEdition = String(edition || '').toLowerCase()
+    const isYellow = normalizedEdition === 'yellow'
+    const isDmgCartridge = ['red', 'blue'].includes(normalizedEdition)
     liveCard?.classList.toggle('lcd-dmg', Number(game?.generation) === 1 && !isYellow)
+    liveCard?.classList.toggle('lcd-dmg-cartridge', isDmgCartridge)
     liveCard?.classList.toggle('lcd-gbc', Number(game?.generation) === 2 || isYellow)
     liveCard?.classList.toggle('lcd-pikachu-edition', isYellow)
     liveCard?.classList.toggle('lcd-dmg-monochrome', (state.screen_palette || state.palette) === 'dmg-monochrome' || game?.settings?.palette === 'dmg-monochrome')
