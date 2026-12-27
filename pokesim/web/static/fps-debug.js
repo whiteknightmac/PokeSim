@@ -3,7 +3,9 @@
   if (new URLSearchParams(window.location.search).get('debug-fps') !== '1') return
 
   const WINDOW_MS = 2000
-  const samples = {raf: [], screen: [], mask: [], longTasks: []}
+  const samples = {raf: [], received: [], decoded: [], displayed: [], worker: [], mask: [], longTasks: []}
+  const metrics = window.PokeSimFrameMetrics = {received: samples.received, decoded: samples.decoded,
+    displayed: samples.displayed, mode: 'connecting'}
   const now = () => performance.now()
   const prune = (items, time) => {
     while (items.length && items[0].time < time - WINDOW_MS) items.shift()
@@ -18,21 +20,26 @@
   panel.setAttribute('aria-label', 'Performance diagnostics')
   panel.style.cssText = [
     'position:fixed', 'z-index:99999', 'top:12px', 'right:12px',
-    'min-width:190px', 'padding:10px 12px', 'border:1px solid #71806b',
+    'min-width:225px', 'padding:10px 12px', 'border:1px solid #71806b',
     'border-radius:8px', 'background:rgba(18,24,19,.94)', 'color:#edf2e9',
     'font:12px/1.6 ui-monospace,SFMono-Regular,Menlo,monospace',
     'box-shadow:0 4px 18px rgba(0,0,0,.28)', 'pointer-events:none'
   ].join(';')
   panel.innerHTML = '<strong style="display:block;margin-bottom:4px;color:#c5e6a9">POKESIM · LIVE DIAGNOSTICS</strong>' +
     '<div>Browser refresh <b data-metric="raf">—</b> FPS</div>' +
-    '<div>Screen updates <b data-metric="screen">—</b> FPS</div>' +
+    '<div>Worker publishes <b data-metric="worker">—</b> FPS</div>' +
+    '<div>Stream received <b data-metric="received">—</b> FPS</div>' +
+    '<div>Image decoded <b data-metric="decoded">—</b> FPS</div>' +
+    '<div>Screen displayed <b data-metric="displayed">—</b> FPS</div>' +
+    '<div>Delivery mode <b data-metric="mode">connecting</b></div>' +
+    '<div>Worker sequence <b data-metric="sequence">—</b></div>' +
     '<div>DMG mask avg <b data-metric="mask">—</b> ms</div>' +
     '<div>Long tasks <b data-metric="tasks">—</b> / 2s</div>' +
     '<div style="margin-top:5px;color:#aab5a5;font-size:10px">Rolling 2-second window · ?debug-fps=1</div>'
   document.body.append(panel)
 
   const screen = document.getElementById('stream')
-  screen?.addEventListener('load', () => samples.screen.push({time: now()}))
+  screen?.addEventListener('load', () => samples.displayed.push({time: now()}))
 
   const mask = window.PokeSimDmgMask
   if (mask && typeof mask.render === 'function') {
@@ -50,13 +57,33 @@
   if (typeof PerformanceObserver === 'function') {
     try {
       const observer = new PerformanceObserver(list => {
-        for (const entry of list.getEntries()) {
-          samples.longTasks.push({time: now(), value: entry.duration})
-        }
+        for (const entry of list.getEntries()) samples.longTasks.push({time: now(), value: entry.duration})
       })
       observer.observe({type: 'longtask', buffered: false})
     } catch (error) {
       // Long-task entries are not supported in every browser.
+    }
+  }
+
+  const base = document.querySelector('meta[name="pokesim-base"]')?.content || ''
+  let previousWorker = null
+  async function sampleWorker() {
+    try {
+      const response = await fetch(base + '/api/frame-diagnostics', {cache: 'no-store'})
+      if (!response.ok) throw new Error('Diagnostics unavailable')
+      const data = await response.json()
+      const time = now()
+      if (previousWorker && time > previousWorker.time) {
+        const delta = Math.max(0, data.frame_seq - previousWorker.sequence)
+        samples.worker.push({time, value: delta * 1000 / (time - previousWorker.time)})
+      }
+      previousWorker = {time, sequence: data.frame_seq}
+      const target = panel.querySelector('[data-metric="sequence"]')
+      if (target) target.textContent = String(data.frame_seq)
+    } catch (error) {
+      previousWorker = null
+      const target = panel.querySelector('[data-metric="worker"]')
+      if (target) target.textContent = 'n/a'
     }
   }
 
@@ -67,6 +94,7 @@
     requestAnimationFrame(measureFrame)
   }
   requestAnimationFrame(measureFrame)
+  sampleWorker()
 
   setInterval(() => {
     const time = now()
@@ -75,9 +103,17 @@
       const target = panel.querySelector('[data-metric="' + name + '"]')
       if (target) target.textContent = value
     }
+    const workerRate = samples.worker.length
+      ? (samples.worker.reduce((sum, item) => sum + item.value, 0) / samples.worker.length).toFixed(1)
+      : '—'
     set('raf', rate(samples.raf).toFixed(1))
-    set('screen', rate(samples.screen).toFixed(1))
+    set('worker', workerRate)
+    set('received', rate(samples.received).toFixed(1))
+    set('decoded', rate(samples.decoded).toFixed(1))
+    set('displayed', rate(samples.displayed).toFixed(1))
+    set('mode', metrics.mode)
     set('mask', average(samples.mask).toFixed(2))
     set('tasks', String(samples.longTasks.length))
+    sampleWorker()
   }, 500)
 })()
